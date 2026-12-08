@@ -1,18 +1,23 @@
 # Grade sources
 
-Sources for curating the built-in grades in `data/grades.default.txt`. Not used yet: the current file is a placeholder.
+Sources for the built-in grades in `data/grades.default.txt` (curated December 2026, after the Hallowed Concepts DLC).
 
-## Main reference (YouTube series; needs some adjustments)
+## Main reference: EchoTM item rankings (YouTube; needs some adjustments)
 
-- https://youtu.be/Tr_peORcc_U
-- https://youtu.be/9F18I4XaZnc
-- https://youtu.be/EUxt9IVzemE
-- https://youtu.be/y-r2v8JF3RQ
-- https://youtu.be/vL2G6mV-3Bs
+Meal, red, void, green and white rankings. The rank order is cut into S to D. There is no boss, lunar or Hallowed video yet.
+
+- https://youtu.be/Tr_peORcc_U (meal)
+- https://youtu.be/9F18I4XaZnc (red)
+- https://youtu.be/EUxt9IVzemE (void)
+- https://youtu.be/y-r2v8JF3RQ (green)
+- https://youtu.be/vL2G6mV-3Bs (white)
 
 ## Tier lists and builds
 
 - https://rogueranker.com/risk-of-rain-2-characters/ (per-survivor builds)
 - https://justgameguides.com/game/risk-of-rain-2/items/tier-list?board=common (also has builds)
-- https://deltiasgaming.com/risk-of-rain-2-ror2-all-items-tier-list/
-- Forums and community threads: to be added.
+- https://riskofrain2.wiki.fextralife.com/Item_Tier_List (boss and lunar tiers)
+- https://www.gamebrief.net/blog/risk-of-rain-2-item-tier-list-2026 (Hallowed tiers; Enforcer and Acolyte builds)
+- https://gamerant.com (Enforcer and Acolyte guides)
+- https://riskofrain2.wiki.gg (item tiers, effects and patch notes)
+- https://deltiasgaming.com/risk-of-rain-2-ror2-all-items-tier-list/ (refuses automated fetches; not used)

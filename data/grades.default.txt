@@ -1,5 +1,5 @@
-# TierLens built-in grades. PLACEHOLDER: rough community-consensus grades to test the mod with;
-# the curated lists replace this file later (sources: docs/SOURCES.md in the repo).
+# TierLens built-in grades: how much picking up one of the item helps a typical run (not how well it hard-stacks).
+# Sources and per-survivor reasoning: docs/SOURCES.md in the repo.
 #
 # This file is rewritten every time the game starts. To change a grade, copy its line
 # into grades.txt in the same folder and edit it there.
@@ -8,124 +8,403 @@
 # [General] applies to every survivor. [CommandoBody] etc. override it when 'Per-survivor lists' is on.
 
 [General]
+# Main reference: EchoTM's 2026 item rankings (rank order cut into tiers), adjusted with other tier lists.
+# Not graded: scrap, quest and key items, Hexes, N'tormat Pages, equipment.
 # ---- White
-Syringe = S
-Bear = S
 Hoof = S
-CritGlasses = A
-AttackSpeedAndMoveSpeed = A
-IgniteOnKill = A
+CritGlasses = S
+SprintBonus = S
+CritAtLowerElevation = S
+IgniteOnKill = S
+BleedOnHit = A
 Crowbar = A
-BossDamageBonus = A
-Tooth = A
-Medkit = A
-SprintBonus = B
-BleedOnHit = B
-BarrierOnKill = B
-ArmorPlate = B
-PersonalShield = B
+ArmorPlate = A
+AttackSpeedAndMoveSpeed = A
+FragileDamageBonus = A
+Syringe = A
+OutOfCombatArmor = A
+StickyBomb = B
+SpeedBoostPickup = B
+IncreaseDamageOnMultiKill = B
 SecondarySkillMagazine = B
-TreasureCache = B
+HealWhileSafe = B
+BossDamageBonus = B
 NearbyDamageBonus = B
-StickyBomb = C
-FragileDamageBonus = C
-OutOfCombatArmor = C
-HealWhileSafe = C
+TreasureCache = B
+Bear = B
+DelayedDamage = B
+PersonalShield = B
 StunChanceOnHit = C
-FlatHealth = D
+AttackSpeedPerNearbyAllyOrEnemy = C
+Tooth = C
+Medkit = C
+Firework = C
+BarrierOnKill = C
+HealingPotion = C
 Mushroom = D
-HealingPotion = D
-Firework = D
+GoldOnHurt = D
 WardOnLevel = D
-SpeedBoostPickup = D
+BarrierOnCooldown = D
+FlatHealth = D
 # ---- Green
+Feather = S
+IceRing = S
+FireRing = S
+LowerPricedChests = S
 Missile = S
-ExplodeOnDeath = S
-EquipmentMagazine = S
-ChainLightning = A
-FireRing = A
-IceRing = A
-HealOnCrit = A
-Feather = A
-Bandolier = A
+JumpDamageStrike = S
+ChainLightning = S
+TriggerEnemyDebuffs = S
+JumpBoost = A
+ExplodeOnDeath = A
+ExtraShrineItem = A
+PrimarySkillShuriken = A
+EquipmentMagazine = A
 ExecuteLowHealthElite = A
-PrimarySkillShuriken = B
-AttackSpeedOnCrit = B
-Thorns = B
+DeathMark = A
+IncreasePrimaryDamage = A
+TeleportOnLowHealth = A
+AttackSpeedOnCrit = A
+ExtraStatsOnLevelUp = B
+StrengthenBurn = B
+FreeChest = B
+HealOnCrit = B
+SpeedOnPickup = B
+KnockBackHitEnemies = B
+RegeneratingScrap = B
 SprintArmor = B
-Infusion = B
-DeathMark = C
-WarCryOnMultiKill = C
-Seed = C
-SlowOnHit = C
-StrengthenBurn = C
-JumpBoost = C
+SlowOnHit = B
+Bandolier = B
+BonusGoldPackOnKill = C
+Thorns = C
+ShieldBooster = C
 SprintOutOfCombat = C
-TPHealingNova = C
-Phasing = D
-Squid = D
+WarCryOnMultiKill = C
+EnergizedOnEquipmentUse = C
+DronesDropDynamite = C
+Infusion = C
+TPHealingNova = D
 MoveSpeedOnKill = D
+Squid = D
+Seed = D
+Phasing = D
 # ---- Red
+SharedSuffering = S
+DroneWeapons = S
+ItemDropChanceOnKill = S
 Clover = S
-Behemoth = A
+FallBoots = S
+Behemoth = S
+MeteorAttackOnHighDamage = A
+MoreMissile = A
 Dagger = A
+PermanentDebuffOnHit = A
+StunAndPierce = A
 BounceNearby = A
-AlienHead = A
+ShockNearby = A
+ArmorReductionOnHit = A
 UtilitySkillMagazine = A
-CritDamage = A
-ImmuneToDebuff = A
+KillEliteFrenzy = A
+AlienHead = A
+Icicle = B
+Plant = B
+CritDamage = B
+LaserTurbine = B
+BoostAllStats = B
+RandomEquipmentTrigger = B
 ExtraLife = B
-KillEliteFrenzy = B
-PermanentDebuffOnHit = B
-ArmorReductionOnHit = B
-Talisman = B
-IncreaseHealing = B
-NovaOnHeal = B
-Icicle = C
-ShockNearby = C
-LaserTurbine = C
-FallBoots = C
-MoreMissile = C
-HeadHunter = D
+BarrageOnBoss = C
+Talisman = C
+IncreaseHealing = C
+Duplicator = C
+NovaOnHeal = C
+HeadHunter = C
+PhysicsProjectile = C
+ImmuneToDebuff = D
 GhostOnKill = D
-# ---- Boss
+BarrierOnOverHeal = D
+# ---- Boss (no EchoTM video: justgameguides and fextralife combined)
+ShinyPearl = S
 BleedOnHitAndExplode = S
-LightningStrikeOnHit = A
+FireballsOnHit = S
+LightningStrikeOnHit = S
+Pearl = A
 NovaOnLowHealth = A
-Pearl = B
-ShinyPearl = A
+TitanGoldDuringTP = A
+SiphonOnLowHealth = A
+ExtraEquipment = A
+ShockDamageAura = A
+MinorConstructOnKill = A
 Knurl = B
 BeetleGland = B
-FireballsOnHit = C
-SiphonOnLowHealth = C
-TitanGoldDuringTP = C
-SprintWisp = C
+SprintWisp = B
+RoboBallBuddy = B
+ParentEgg = B
+WispOnKill = B
+MushShot = B
+PowerCube = C
+PowerPyramid = C
+PowerOrbSphere = C
 # ---- Void
-ExplodeOnDeathVoid = S
+BearVoid = S
+TreasureCacheVoid = S
+ChainLightningVoid = S
+MissileVoid = S
 MushroomVoid = A
+ExplodeOnDeathVoid = A
+EquipmentMagazineVoid = A
 BleedOnHitVoid = A
-BearVoid = A
-MissileVoid = B
-SlowOnHitVoid = B
-ChainLightningVoid = B
 ExtraLifeVoid = B
-CloverVoid = C
-CritGlassesVoid = D
+SlowOnHitVoid = B
+CloverVoid = B
+CritGlassesVoid = C
+VoidMegaCrabItem = C
 ElementalRingVoid = D
-# ---- Lunar
-LunarDagger = B
+# ---- Meal
+WyrmOnHit = S
+UltimateMeal = S
+Stew = A
+BonusHealthBoost = C
+CookedSteak = C
+# ---- Lunar (no EchoTM video: justgameguides and fextralife combined)
+LunarDagger = A
+AutoCastEquipment = A
+LunarUtilityReplacement = A
+LunarPrimaryReplacement = A
 ShieldOnly = B
-AutoCastEquipment = B
-LunarSun = D
-LunarBadLuck = D
+LunarSecondaryReplacement = B
+FocusConvergence = B
+HalfAttackSpeedHalfCooldowns = B
+HalfSpeedDoubleHealth = B
+RepeatHeal = B
+GoldOnHit = B
+LunarSun = B
+LunarSpecialReplacement = C
+RandomDamageZone = C
+RandomlyLunar = C
+LunarBadLuck = C
+OnLevelUpFreeUnlock = C
+MoneyLoan = C
+LunarTrinket = D
+MonstersOnShrineUse = D
+TransferDebuffOnHit = D
+# ---- Hallowed (gamebrief; Earthbound Vessel raised a tier for its extra jumps)
+VengefulSpirit = S
+SanguineChalice = S
+RechargeableJump = A
+GoldenGoose = A
+DreamDemon = A
+VileCenser = A
+SprintDamage = B
+LowHealthOrbSpawner = B
+GhostBlades = B
+BlightZone = C
+CausticPheromones = C
 
 [CommandoBody]
-PrimarySkillShuriken = A
+# Rapid-fire primary feeds on-hit procs; Phase Blast wants charges and resets.
+Syringe = S
 SecondarySkillMagazine = A
+Bandolier = A
+StunAndPierce = S
+StunChanceOnHit = B
+CritGlassesVoid = B
+Seed = C
 
 [HuntressBody]
-CritGlasses = S
-HealOnCrit = S
+# Glaive charges and crit builds; sprints constantly; auto-aimed primary misses Shurikens; ranged.
+SecondarySkillMagazine = S
+AttackSpeedOnCrit = S
+HealOnCrit = A
+SprintArmor = A
+SprintOutOfCombat = B
+PrimarySkillShuriken = C
+NearbyDamageBonus = C
+
+[Bandit2Body]
+# Backstab crits, Lights Out resets and extra special charges.
+Crowbar = S
+AttackSpeedOnCrit = S
+CritDamage = A
+HealOnCrit = A
+SecondarySkillMagazine = A
+Bandolier = A
+EquipmentMagazineVoid = S
+
+[ToolbotBody]
+# Nailgun fire rate feeds procs and healing per hit; Blast Canister charges and resets.
+Syringe = S
+StunAndPierce = S
+SecondarySkillMagazine = A
+Bandolier = A
+CritGlassesVoid = B
+Thorns = B
+Seed = C
 
 [EngiBody]
-Mushroom = A
+# Stationary turrets: Fungus, third turret, bubble uptime, turret resets.
+Mushroom = S
+EquipmentMagazineVoid = S
+UtilitySkillMagazine = S
+Bandolier = A
+KnockBackHitEnemies = A
+NovaOnHeal = B
+IncreaseHealing = B
+SecondarySkillMagazine = C
+MushroomVoid = C
+
+[MageBody]
+# Secondary charges and band procs; burn builds.
+SecondarySkillMagazine = S
+Bandolier = A
+StrengthenBurn = A
+
+[MercBody]
+# Melee crit and skill spam: dash charges, Brainstalks and Luminous Shot on his skills.
+NearbyDamageBonus = A
+HealOnCrit = A
+SecondarySkillMagazine = A
+Bandolier = A
+SprintArmor = A
+UtilitySkillMagazine = S
+KillEliteFrenzy = S
+IncreasePrimaryDamage = S
+
+[TreebotBody]
+# Skills cost health, so healing is his engine; shield converters break it.
+IncreaseHealing = S
+IncreasePrimaryDamage = S
+Knurl = A
+Infusion = B
+NovaOnHeal = B
+Seed = B
+BarrierOnOverHeal = C
+ShieldOnly = D
+HeadHunter = D
+
+[LoaderBody]
+# Few heavy hits: Crowbar and charges over hit-count items; speed is her damage.
+SecondarySkillMagazine = S
+Crowbar = S
+UtilitySkillMagazine = S
+NearbyDamageBonus = A
+BleedOnHit = B
+ArmorReductionOnHit = B
+PermanentDebuffOnHit = B
+MissileVoid = B
+
+[CrocoBody]
+# Poison and debuff stacking, AoE on kill, built-in regeneration.
+DeathMark = S
+ExplodeOnDeath = S
+ArmorReductionOnHit = S
+NearbyDamageBonus = A
+Stew = S
+BonusHealthBoost = B
+
+[CaptainBody]
+# Long cooldowns: Diablo Strike, probes and beacons; Backup Magazine adds little.
+UtilitySkillMagazine = S
+EquipmentMagazineVoid = S
+KillEliteFrenzy = S
+Bandolier = A
+SecondarySkillMagazine = C
+
+[RailgunnerBody]
+# Single huge crit shots from range: crit damage and Crowbar; Shurikens eat band procs.
+CritDamage = S
+Crowbar = S
+BleedOnHit = B
+PermanentDebuffOnHit = B
+MissileVoid = B
+SecondarySkillMagazine = C
+PrimarySkillShuriken = D
+NearbyDamageBonus = D
+CritGlassesVoid = D
+
+[VoidSurvivorBody]
+# Corrupted Suppress hurts himself, so Crowbar, Watch and Focus amplify it; barrier still adds Corruption.
+Crowbar = C
+FragileDamageBonus = C
+NearbyDamageBonus = C
+BarrierOnKill = D
+SecondarySkillMagazine = A
+IncreaseHealing = B
+NovaOnHeal = B
+
+[SeekerBody]
+# Close-range healer: charges, crit healing and resets.
+NearbyDamageBonus = A
+SecondarySkillMagazine = A
+HealOnCrit = A
+Bandolier = A
+IncreaseHealing = B
+
+[FalseSonBody]
+# Growth: every point of bonus max health boosts his whole kit; Luminous Shot procs on his club.
+FlatHealth = S
+Infusion = S
+CookedSteak = S
+SecondarySkillMagazine = S
+IncreasePrimaryDamage = S
+BonusHealthBoost = A
+ExtraStatsOnLevelUp = A
+Knurl = A
+HalfSpeedDoubleHealth = A
+PersonalShield = A
+BossDamageBonus = A
+SprintArmor = A
+IncreaseHealing = B
+
+[ChefBody]
+# Fast multi-hit skills, burn and oil builds, close range.
+StunAndPierce = S
+SecondarySkillMagazine = A
+NearbyDamageBonus = A
+StrengthenBurn = A
+SprintWisp = A
+
+[DrifterBody]
+# Turns pickups and scrap into power; passive regeneration.
+Duplicator = A
+SpeedOnPickup = A
+SecondarySkillMagazine = A
+NearbyDamageBonus = A
+Stew = S
+BonusHealthBoost = B
+ScrapRed = B
+
+[DroneTechBody]
+# Operator: drones do the damage and count as allies; fights from range.
+IncreasePrimaryDamage = S
+CritDamage = A
+AttackSpeedPerNearbyAllyOrEnemy = B
+DronesDropDynamite = B
+NearbyDamageBonus = D
+
+[HereticBody]
+# Turns health into regenerating shield, so Transcendence works and healing scales.
+ShieldOnly = A
+HealOnCrit = A
+HealWhileSafe = A
+IncreaseHealing = B
+
+[Enforcer2Body]
+# Shield charges; Rally Point triggers holdout items; Surge Protection spends barrier and shield.
+SecondarySkillMagazine = A
+PersonalShield = A
+BarrierOnKill = B
+BlightZone = B
+TPHealingNova = C
+BarrierOnOverHeal = C
+
+[AcolyteBody]
+# N'kuhana's Favor feeds on every heal; Transcendence starves it.
+Seed = A
+HealOnCrit = A
+IncreaseHealing = B
+BarrierOnOverHeal = B
+BarrierOnKill = B
+ShieldBooster = B
+Medkit = B
+ShieldOnly = D
