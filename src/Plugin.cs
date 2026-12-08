@@ -43,7 +43,8 @@ namespace TierLens
             Mode = Config.Bind("General", "Mode", GradeMode.Adaptive,
                 "Adaptive: grades drop for items you already hold, by how well each item stacks. Static: always the list grade.");
             ShowLetter = Config.Bind("Display", "Grade letter", true, "Show the grade letter in the corner of item icons.");
-            ShowBorder = Config.Bind("Display", "Grade border", true, "Draw a border in the grade's color around item icons.");
+            ShowBorder = Config.Bind("Display", "Grade border", false,
+                "Draw a border in the grade's color around item icons. Off by default: it competes with the rarity colors.");
             HighVisibility = Config.Bind("Display", "High visibility", false, "Thicker border and a larger letter.");
             ShowBestPick = Config.Bind("Display", "Best pick star", true,
                 "Adaptive mode: a star on the best choice in the Command menu and other item choice menus.");

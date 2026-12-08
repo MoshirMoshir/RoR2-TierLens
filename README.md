@@ -69,7 +69,7 @@ In `BepInEx/config/com.Moshir.TierLens.cfg`, or in game under **Settings > Mod O
 | Mode | Adaptive | Adaptive or Static, see above |
 | Per-survivor lists | on | Off: everyone uses the `[General]` list |
 | Grade letter | on | Letter in the corner of item icons |
-| Grade border | on | Colored border around item icons |
+| Grade border | off | Colored border around item icons |
 | High visibility | off | Thicker border and a larger letter |
 | Best pick star | on | Adaptive mode: star on the best choice in picker menus |
 | Command and picker menus | on | |

@@ -4,7 +4,7 @@
 
 - Adaptive mode, now the default: grades drop for items you already hold, by how well each item stacks (`[Stacking]` section in the grade files). Static mode keeps the list grades.
 - Best pick star: in adaptive mode the best choice in Command and other picker menus gets a star.
-- Slimmer default badge: thinner border and a smaller letter. The old look is the **High visibility** setting.
+- Slimmer default badge: thinner border and a smaller letter. The old look is the **High visibility** setting. The grade border is now off by default.
 - Curated general and per-survivor grade lists replace the placeholders.
 - Fixed: the LookingGlass tooltip line never appeared. The setting now only exists when LookingGlass is installed.
 
