@@ -1,22 +1,72 @@
 using System;
-using RoR2;
+using System.Collections.Generic;
+using System.Globalization;
 
 namespace TierLens
 {
     internal enum GradeMode { Adaptive, Static }
 
-    // How an item's value holds up as you stack it, for adaptive mode.
-    // Strong: keeps scaling. Normal: some falloff. Weak: diminishing returns.
-    // Once: the first copy is what counts. Crit: normal, but worthless once you have 100% crit chance.
-    internal enum Stacking { Normal, Strong, Weak, Once, Crit }
+    // What an item gives ("crit 10") and what it scales off ("wants crit"), from the [Roles] section.
+    // Only the first thing an item gives is scored; the rest just count toward what you hold.
+    internal sealed class ItemRoles
+    {
+        public readonly List<RoleGive> Gives = new List<RoleGive>();
+        public readonly List<RoleNeed> Needs = new List<RoleNeed>();
+    }
+
+    internal struct RoleGive
+    {
+        public string Role;
+        public float Amount; // per copy
+        public bool Once;    // only the first copy gives it
+    }
+
+    internal struct RoleNeed
+    {
+        public string Role;
+        public bool Scales; // "scales": worthless without the role, no limit on how far it rises. "wants": milder, at most one grade up.
+    }
+
+    internal enum RoleLimit { Uncapped, Cap, Enough }
+
+    // How a role's value holds up as you collect it, from the [Rules] section.
+    internal sealed class RoleRule
+    {
+        public RoleLimit Limit = RoleLimit.Uncapped;
+        public float Value;      // the cap, or how many is enough
+        public float Full = 3f;  // amount at which items that want this role reach full strength
+        public float Base;       // amount the survivor has without items
+        public bool Distinct;    // count different items rather than copies (Death Mark counts debuff types)
+
+        public static readonly RoleRule Default = new RoleRule();
+    }
+
+    // What the player holds, per role: summed amounts and the number of different items.
+    internal sealed class Holdings
+    {
+        private readonly Dictionary<string, float> amounts = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> items = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        public void Add(string role, float amount, bool newItem)
+        {
+            amounts.TryGetValue(role, out float a);
+            amounts[role] = a + amount;
+            if (!newItem) return;
+            items.TryGetValue(role, out int n);
+            items[role] = n + 1;
+        }
+
+        public float Amount(string role) => amounts.TryGetValue(role, out float a) ? a : 0f;
+        public int Items(string role) => items.TryGetValue(role, out int n) ? n : 0;
+    }
 
     // The grade to show for one item right now.
     internal struct Rating
     {
-        public Grade Base;  // from the grade lists
-        public Grade Shown; // after adaptive adjustments (same as Base in static mode)
-        public float Score; // continuous value behind Shown, used to pick the best option
-        public int Held;
+        public Grade Base;    // from the grade lists
+        public Grade Shown;   // after adaptive adjustments (same as Base in static mode)
+        public float Score;   // continuous value behind Shown, used to pick the best option
+        public string Reason; // the biggest adaptive effect, for tooltips; null when there is none
 
         public static readonly Rating None = new Rating { Base = Grade.None, Shown = Grade.None, Score = -1f };
 
@@ -24,51 +74,146 @@ namespace TierLens
             new Rating { Base = grade, Shown = grade, Score = Adaptive.Value(grade) };
     }
 
-    // Adaptive mode: every copy you already hold lowers the item's score by its stacking falloff,
-    // so a fresh good item beats another copy of one you have. Score = grade value / (1 + falloff * held).
+    // Adaptive mode: an item keeps its list grade unless what you hold changes what it adds.
+    // - cap: a stat with a hard limit (crit chance); the item is worth the part of its gain still below the cap.
+    // - enough: a role that stops paying off (extra jumps, block chance); value falls once you hold that many.
+    // - wants / scales: an item that multiplies something else (Laser Scope on crit) is weak until you have it, and rises with it.
+    // There is no balancing between stats: lacking a stat never raises an item, so nothing pushes you toward health.
     internal static class Adaptive
     {
+        // Strength of an item that needs a role, from none of it (s = 0) to full (s = 1).
+        private const float WantsMin = 0.7f, WantsRange = 0.5f;
+        private const float ScalesMin = 0.4f, ScalesRange = 1.0f;
+        private const float AlreadyHave = 0.2f; // an item whose only effect you already have
+
         // S = 5 ... D = 1.
         public static float Value(Grade grade) => grade == Grade.None ? -1f : (int)grade + 1;
 
         public static Grade FromScore(float score) =>
             score >= 4.5f ? Grade.S : score >= 3.5f ? Grade.A : score >= 2.5f ? Grade.B : score >= 1.5f ? Grade.C : Grade.D;
 
-        private static float Falloff(Stacking kind)
+        // heldThis: copies of this item you already hold. Kept free of game types so tools/SelfCheck.cs can test it.
+        public static Rating Rate(Grade baseGrade, ItemRoles roles, Func<string, RoleRule> ruleOf, Holdings held, int heldThis)
         {
-            switch (kind)
+            float value = Value(baseGrade);
+            if (baseGrade == Grade.None || roles == null) return Rating.Static(baseGrade);
+
+            float factor = 1f;
+            string reason = null;
+            float strongest = 0f; // the effect furthest from 1 explains the grade
+
+            if (roles.Gives.Count > 0)
             {
-                case Stacking.Strong: return 0.05f;
-                case Stacking.Weak: return 0.25f;
-                default: return 0.1f;
-            }
-        }
-
-        public static Rating Rate(Grade baseGrade, Stacking kind, int held, CharacterBody body)
-        {
-            bool critCapped = kind == Stacking.Crit && body && body.crit >= 100f; // every hit already crits
-            float score = Score(baseGrade, kind, held, critCapped);
-            return new Rating { Base = baseGrade, Shown = FromScore(score), Score = score, Held = held };
-        }
-
-        // Kept free of game types so tools/SelfCheck.cs can test it.
-        public static float Score(Grade baseGrade, Stacking kind, int held, bool critCapped)
-        {
-            if (critCapped) return Value(Grade.D);
-            if (held <= 0) return Value(baseGrade);
-            return kind == Stacking.Once ? Value(Grade.D) : Value(baseGrade) / (1f + Falloff(kind) * held);
-        }
-
-        public static bool TryParseStacking(string text, out Stacking kind)
-        {
-            foreach (Stacking value in Enum.GetValues(typeof(Stacking)))
-                if (value.ToString().Equals(text.Trim(), StringComparison.OrdinalIgnoreCase))
+                RoleGive give = roles.Gives[0];
+                float gain = give.Once && heldThis > 0 ? 0f : give.Amount;
+                RoleRule rule = ruleOf(give.Role);
+                float have = held.Amount(give.Role) + rule.Base;
+                float f = 1f;
+                string why = null;
+                if (gain <= 0f)
                 {
-                    kind = value;
-                    return true;
+                    f = AlreadyHave;
+                    why = "you already have its " + give.Role;
                 }
-            kind = Stacking.Normal;
-            return false;
+                else if (rule.Limit == RoleLimit.Cap)
+                {
+                    f = Clamp01((rule.Value - have) / gain);
+                    why = string.Format(CultureInfo.InvariantCulture, "{0} {1:0} of {2:0} cap", give.Role, have, rule.Value);
+                }
+                else if (rule.Limit == RoleLimit.Enough)
+                {
+                    float count = rule.Distinct ? held.Items(give.Role) + rule.Base : have;
+                    if (count >= rule.Value) f = rule.Value / (count + 1f);
+                    why = string.Format(CultureInfo.InvariantCulture, "{0:0} {1} items held", count, give.Role);
+                }
+                factor *= f;
+                Track(f, why, ref strongest, ref reason);
+            }
+
+            bool scales = false;
+            foreach (RoleNeed need in roles.Needs)
+            {
+                RoleRule rule = ruleOf(need.Role);
+                float have = (rule.Distinct ? held.Items(need.Role) : held.Amount(need.Role)) + rule.Base;
+                float s = rule.Full > 0f ? Clamp01(have / rule.Full) : 1f;
+                float f = need.Scales ? ScalesMin + ScalesRange * s : WantsMin + WantsRange * s;
+                scales |= need.Scales;
+                factor *= f;
+                Track(f, have <= 0f ? "no " + need.Role + " yet" : s >= 1f ? "plenty of " + need.Role
+                    : string.Format(CultureInfo.InvariantCulture, "low {0}, {1:0} of {2:0}", need.Role, have, rule.Full), ref strongest, ref reason);
+            }
+
+            float score = value * factor;
+            if (!scales) score = Math.Min(score, value + 1f); // mild synergy lifts an item one grade at most
+            Grade shown = FromScore(score);
+            return new Rating { Base = baseGrade, Shown = shown, Score = score, Reason = shown == baseGrade ? null : reason };
+        }
+
+        private static void Track(float f, string why, ref float strongest, ref string reason)
+        {
+            float distance = Math.Abs((float)Math.Log(Math.Max(f, 0.01f)));
+            if (why == null || distance <= strongest) return;
+            strongest = distance;
+            reason = why;
+        }
+
+        private static float Clamp01(float x) => x < 0f ? 0f : x > 1f ? 1f : x;
+
+        // "crit 10, wants crit" / "sustain, crit 5 once, scales burn"
+        public static bool TryParseRoles(string text, out ItemRoles roles)
+        {
+            roles = new ItemRoles();
+            foreach (string token in text.Split(new[] { ',' }))
+            {
+                string[] words = token.Trim().ToLowerInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length == 0) return false;
+                if (words[0] == "wants" || words[0] == "scales")
+                {
+                    if (words.Length != 2) return false;
+                    roles.Needs.Add(new RoleNeed { Role = words[1], Scales = words[0] == "scales" });
+                    continue;
+                }
+                RoleGive give = new RoleGive { Role = words[0], Amount = 1f };
+                int i = 1;
+                if (i < words.Length && float.TryParse(words[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float amount))
+                {
+                    give.Amount = amount;
+                    i++;
+                }
+                if (i < words.Length && words[i] == "once")
+                {
+                    give.Once = true;
+                    i++;
+                }
+                if (i != words.Length) return false;
+                roles.Gives.Add(give);
+            }
+            return true;
+        }
+
+        // "cap 100, full 40" / "enough 3" / "uncapped, base 100" / "full 3, distinct"
+        public static bool TryParseRule(string text, out RoleRule rule)
+        {
+            rule = new RoleRule();
+            foreach (string token in text.Split(new[] { ',' }))
+            {
+                string[] words = token.Trim().ToLowerInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length == 1 && words[0] == "uncapped") rule.Limit = RoleLimit.Uncapped;
+                else if (words.Length == 1 && words[0] == "distinct") rule.Distinct = true;
+                else if (words.Length == 2 && float.TryParse(words[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float n) && n >= 0f)
+                {
+                    switch (words[0])
+                    {
+                        case "cap": rule.Limit = RoleLimit.Cap; rule.Value = n; break;
+                        case "enough": rule.Limit = RoleLimit.Enough; rule.Value = Math.Max(1f, n); break;
+                        case "full": rule.Full = n; break;
+                        case "base": rule.Base = n; break;
+                        default: return false;
+                    }
+                }
+                else return false;
+            }
+            return true;
         }
     }
 }

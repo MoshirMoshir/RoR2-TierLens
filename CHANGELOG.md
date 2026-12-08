@@ -2,8 +2,8 @@
 
 ## 0.2.0
 
-- Adaptive mode, now the default: grades drop for items you already hold, by how well each item stacks (`[Stacking]` section in the grade files). Static mode keeps the list grades.
-- Best pick star: in adaptive mode the best choice in Command and other picker menus gets a star.
+- Adaptive mode, now the default: grades follow what you already hold. Crit items stop at your real 100% permanent crit, roles that stop paying off (jumps, block chance, healing...) drop once you have enough, and synergy items (Laser Scope, Ignition Tank, Death Mark) rise or fall with what they need. Plain stacking never lowers a grade. Roles and rules are editable (`[Roles]`, `[Rules]`). Static mode keeps the list grades.
+- Best pick marker: in adaptive mode the best choice in Command and other picker menus is marked with a pulsing gold outline, a BEST tag, dimming the rest, or a star (setting).
 - Slimmer default badge: thinner border and a smaller letter. The old look is the **High visibility** setting. The grade border is now off by default.
 - Curated general and per-survivor grade lists replace the placeholders.
 - Fixed: the LookingGlass tooltip line never appeared. The setting now only exists when LookingGlass is installed.

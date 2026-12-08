@@ -19,7 +19,7 @@ namespace TierLens
             AccessTools.FieldRefAccess<PickupPickerPanel, PickupPickerController.Option[]>("pickupOptions");
 
         // ---- Command / scrapper / void potential menus: badge on every option button,
-        // and in adaptive mode a star on the option with the highest score.
+        // and in adaptive mode a marker on the option with the highest score.
         [HarmonyPostfix, HarmonyPatch(typeof(PickupPickerPanel), nameof(PickupPickerPanel.SetPickupOptions))]
         private static void PickerOptionsSet(PickupPickerPanel __instance) => Safe(() =>
         {
@@ -33,9 +33,12 @@ namespace TierLens
             for (int i = 0; i < count; i++)
                 ratings[i] = show && options[i].available ? Grades.RatePickup(options[i].pickup.pickupIndex) : Rating.None;
 
-            int best = Plugin.Mode.Value == GradeMode.Adaptive && Plugin.ShowBestPick.Value ? BestOf(ratings) : -1;
+            int best = Plugin.Mode.Value == GradeMode.Adaptive && Plugin.BestPick.Value != BestPickMarker.Off ? BestOf(ratings) : -1;
             for (int i = 0; i < count; i++)
-                GradeBadge.On((RectTransform)allocator.elements[i].transform).Show(ratings[i].Shown, i == best);
+            {
+                PickMark mark = best < 0 || ratings[i].Shown == Grade.None ? PickMark.None : i == best ? PickMark.Best : PickMark.Other;
+                GradeBadge.On((RectTransform)allocator.elements[i].transform).Show(ratings[i].Shown, mark);
+            }
         });
 
         // ---- Tab inspect on ground items, multishop terminals and printers.
@@ -95,7 +98,7 @@ namespace TierLens
                 if (rating.Shown == Grade.None) return;
                 string line = $"<color=#{GradeStyle.Hex(rating.Shown)}>TierLens: <b>{rating.Shown}</b></color>";
                 if (rating.Shown != rating.Base)
-                    line += $" <color=#{GradeStyle.Hex(rating.Base)}>(list grade {rating.Base}, you have {rating.Held})</color>";
+                    line += $" <color=#{GradeStyle.Hex(rating.Base)}>(list {rating.Base}{(rating.Reason != null ? ": " + rating.Reason : "")})</color>";
                 __result = line + "\n" + __result;
             }
             catch (Exception e) { Plugin.Log.LogError(e); }

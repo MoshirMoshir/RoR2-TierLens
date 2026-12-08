@@ -43,17 +43,27 @@ namespace TierLens
     }
 
     // One grade file: "[Section]" headers and "Item = Grade" lines. Section and item names ignore case.
-    // The [Stacking] section holds "Item = strong/normal/weak/once/crit" for adaptive mode instead of grades.
+    // For adaptive mode, [Roles] holds "Item = what it gives" and [Rules] / [Rules:BodyName] hold "role = how it stacks up".
     internal sealed class GradeTable
     {
         private readonly Dictionary<string, Dictionary<string, Grade>> sections =
             new Dictionary<string, Dictionary<string, Grade>>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, Stacking> stacking = new Dictionary<string, Stacking>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, ItemRoles> roles = new Dictionary<string, ItemRoles>(StringComparer.OrdinalIgnoreCase);
+        // Keyed by body name; "" is the general [Rules] section.
+        private readonly Dictionary<string, Dictionary<string, RoleRule>> rules =
+            new Dictionary<string, Dictionary<string, RoleRule>>(StringComparer.OrdinalIgnoreCase);
 
         public IEnumerable<KeyValuePair<string, Dictionary<string, Grade>>> Sections => sections;
-        public IEnumerable<string> StackingItems => stacking.Keys;
+        public IEnumerable<string> RoleItems => roles.Keys;
+        public IEnumerable<string> RuleSurvivors => rules.Keys;
 
-        public bool TryGetStacking(string item, out Stacking kind) => stacking.TryGetValue(item, out kind);
+        public bool TryGetRoles(string item, out ItemRoles found) => roles.TryGetValue(item, out found);
+
+        public bool TryGetRule(string body, string role, out RoleRule rule)
+        {
+            rule = null;
+            return rules.TryGetValue(body ?? "", out Dictionary<string, RoleRule> byRole) && byRole.TryGetValue(role, out rule);
+        }
 
         public static GradeTable Parse(IEnumerable<string> lines, string source, ManualLogSource log)
         {
@@ -73,12 +83,26 @@ namespace TierLens
                 }
 
                 int eq = line.IndexOf('=');
-                if (eq > 0 && section.Equals(Grades.StackingSection, StringComparison.OrdinalIgnoreCase))
+                string key = eq > 0 ? line.Substring(0, eq).Trim() : null;
+                string value = eq > 0 ? line.Substring(eq + 1) : null;
+                if (section.Equals(Grades.RolesSection, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (Adaptive.TryParseStacking(line.Substring(eq + 1), out Stacking kind))
-                        table.stacking[line.Substring(0, eq).Trim()] = kind;
+                    if (key != null && Adaptive.TryParseRoles(value, out ItemRoles itemRoles))
+                        table.roles[key] = itemRoles;
                     else
-                        log.LogWarning($"{source} line {number}: expected 'ItemName = strong/normal/weak/once/crit', got '{line}'");
+                        log.LogWarning($"{source} line {number}: expected 'ItemName = role [amount] [once], wants role, scales role', got '{line}'");
+                    continue;
+                }
+                if (Grades.IsRulesSection(section, out string body))
+                {
+                    if (key != null && Adaptive.TryParseRule(value, out RoleRule rule))
+                    {
+                        if (!table.rules.TryGetValue(body, out Dictionary<string, RoleRule> byRole))
+                            table.rules[body] = byRole = new Dictionary<string, RoleRule>(StringComparer.OrdinalIgnoreCase);
+                        byRole[key] = rule;
+                    }
+                    else
+                        log.LogWarning($"{source} line {number}: expected 'role = uncapped / cap N / enough N, full N, base N, distinct', got '{line}'");
                     continue;
                 }
                 if (eq <= 0 || !GradeStyle.TryParse(line.Substring(eq + 1), out Grade grade))
@@ -104,7 +128,8 @@ namespace TierLens
     internal static class Grades
     {
         public const string GeneralSection = "General";
-        public const string StackingSection = "Stacking";
+        public const string RolesSection = "Roles";
+        private const string RulesSection = "Rules";
         private const string DefaultsResource = "TierLens.grades.default.txt";
 
         private static ManualLogSource log;
@@ -187,10 +212,34 @@ namespace TierLens
             return Grade.None;
         }
 
-        public static Stacking StackingOf(string itemName)
+        // "[Rules]" -> "", "[Rules:CommandoBody]" -> "CommandoBody".
+        public static bool IsRulesSection(string section, out string body)
         {
-            if (user.TryGetStacking(itemName, out Stacking kind)) return kind;
-            return defaults.TryGetStacking(itemName, out kind) ? kind : Stacking.Normal;
+            body = null;
+            if (!section.StartsWith(RulesSection, StringComparison.OrdinalIgnoreCase)) return false;
+            string rest = section.Substring(RulesSection.Length).Trim();
+            if (rest.Length == 0) body = "";
+            else if (rest[0] == ':') body = rest.Substring(1).Trim();
+            return body != null;
+        }
+
+        private static ItemRoles RolesOf(string itemName)
+        {
+            if (user.TryGetRoles(itemName, out ItemRoles roles)) return roles;
+            return defaults.TryGetRoles(itemName, out roles) ? roles : null;
+        }
+
+        // Survivor rules first, then general; your file beats the defaults at each step. Rules apply whatever
+        // 'Per-survivor lists' says: they describe how the game works (Railgunner turns crit chance into crit damage).
+        private static RoleRule RuleOf(string role, string bodyName)
+        {
+            if (bodyName != null)
+            {
+                if (user.TryGetRule(bodyName, role, out RoleRule rule)) return rule;
+                if (defaults.TryGetRule(bodyName, role, out rule)) return rule;
+            }
+            if (user.TryGetRule("", role, out RoleRule general)) return general;
+            return defaults.TryGetRule("", role, out general) ? general : RoleRule.Default;
         }
 
         // The grade to show for an item now. heldOffset -1 is for the pickup popup: the new copy is already counted.
@@ -198,12 +247,37 @@ namespace TierLens
         {
             if (!def) return Rating.None;
             CharacterBody body = CurrentBody();
-            Grade grade = Get(def.name, BodyName(body));
+            string bodyName = BodyName(body);
+            Grade grade = Get(def.name, bodyName);
             if (grade == Grade.None || Plugin.Mode.Value != GradeMode.Adaptive) return Rating.Static(grade);
 
             Inventory inventory = LocalUserManager.GetFirstLocalUser()?.cachedMaster?.inventory;
-            int held = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
-            return Adaptive.Rate(grade, StackingOf(def.name), held, body);
+            int heldThis = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
+            Holdings held = HoldingsOf(inventory, body, heldOffset < 0 ? def.itemIndex : ItemIndex.None);
+            return Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis);
+        }
+
+        // Sums the roles of every item you hold. Only permanent items count, so temporary items and buffs
+        // (Hiker's Boots' crit, for one) never fill a cap. lessOne: an item to count one copy fewer of.
+        private static Holdings HoldingsOf(Inventory inventory, CharacterBody body, ItemIndex lessOne)
+        {
+            Holdings held = new Holdings();
+            if (body) held.Add("crit", body.baseCrit + body.levelCrit * Math.Max(0f, body.level - 1f), false);
+            if (!inventory) return held;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (GradeTable table in new[] { user, defaults })
+                foreach (string name in table.RoleItems)
+                {
+                    if (!seen.Add(name)) continue; // the user's entry already counted
+                    ItemIndex index = ItemCatalog.FindItemIndex(name);
+                    if (index == ItemIndex.None) continue;
+                    int count = inventory.GetItemCountPermanent(index) - (index == lessOne ? 1 : 0);
+                    if (count <= 0) continue;
+                    foreach (RoleGive give in RolesOf(name).Gives)
+                        held.Add(give.Role, give.Once ? give.Amount : give.Amount * count, true);
+                }
+            return held;
         }
 
         // Equipment doesn't stack, so it always shows its list grade.
@@ -242,9 +316,12 @@ namespace TierLens
                     if (ItemCatalog.FindItemIndex(item) == ItemIndex.None && EquipmentCatalog.FindEquipmentIndex(item) == EquipmentIndex.None)
                         log.LogWarning($"{source}: unknown item or equipment '{item}' in [{section.Key}]");
             }
-            foreach (string item in table.StackingItems)
+            foreach (string item in table.RoleItems)
                 if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
-                    log.LogWarning($"{source}: unknown item '{item}' in [{StackingSection}]");
+                    log.LogWarning($"{source}: unknown item '{item}' in [{RolesSection}]");
+            foreach (string body in table.RuleSurvivors)
+                if (body.Length > 0 && BodyCatalog.FindBodyIndex(body) == BodyIndex.None)
+                    log.LogWarning($"{source}: unknown survivor section [{RulesSection}:{body}]");
         }
 
         private const string UserTemplate =
@@ -258,9 +335,15 @@ namespace TierLens
 # applies only to that survivor, and only while 'Per-survivor lists' is on in the settings.
 # Order of lookup: your survivor section, built-in survivor section, your [General], built-in [General].
 #
-# Adaptive mode lowers a grade for every copy you already hold. [Stacking] sets how fast, per item:
-#   strong = keeps its value, normal = default, weak = diminishing returns, once = only the first copy counts,
-#   crit = normal until you reach 100% crit chance.
+# Adaptive mode changes a grade only when what you hold changes what the item adds:
+#   [Roles]  what an item gives and needs:   ItemName = role [amount] [once], wants role, scales role
+#            Only the first role given is scored; the others count toward what you hold.
+#            wants = weaker without that role, up to one grade better with plenty of it. scales = useless without it.
+#   [Rules]  how a role holds up:             role = cap N / enough N / uncapped, full N, base N, distinct
+#            cap = hard limit (crit 100). enough = value falls past N. full = amount that fully feeds wants/scales.
+#            base = amount the survivor starts with. distinct = count different items, not copies.
+#   [Rules:RailgunnerBody] overrides a rule for one survivor.
+# The built-in roles and rules are at the end of grades.default.txt. Roles not listed in [Rules] never drop.
 #
 # Examples (remove the # to use them):
 # [General]
@@ -269,8 +352,11 @@ namespace TierLens
 # [CommandoBody]
 # Crowbar = S
 #
-# [Stacking]
-# Feather = once
+# [Roles]
+# Feather = jumps
+#
+# [Rules]
+# jumps = enough 2
 
 [General]
 ";

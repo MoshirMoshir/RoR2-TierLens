@@ -26,7 +26,7 @@ namespace TierLens
         internal static ConfigEntry<bool> PerSurvivor;
         internal static ConfigEntry<GradeMode> Mode;
         internal static ConfigEntry<bool> HighVisibility;
-        internal static ConfigEntry<bool> ShowBestPick;
+        internal static ConfigEntry<BestPickMarker> BestPick;
         internal static ConfigEntry<bool> ShowLetter;
         internal static ConfigEntry<bool> ShowBorder;
         internal static ConfigEntry<bool> ShowInPicker;
@@ -46,8 +46,8 @@ namespace TierLens
             ShowBorder = Config.Bind("Display", "Grade border", false,
                 "Draw a border in the grade's color around item icons. Off by default: it competes with the rarity colors.");
             HighVisibility = Config.Bind("Display", "High visibility", false, "Thicker border and a larger letter.");
-            ShowBestPick = Config.Bind("Display", "Best pick star", true,
-                "Adaptive mode: a star on the best choice in the Command menu and other item choice menus.");
+            BestPick = Config.Bind("Display", "Best pick marker", BestPickMarker.PulsingOutline,
+                "Adaptive mode: how the best choice in the Command menu and other item choice menus is marked.");
             ShowInPicker = Config.Bind("Where", "Command and picker menus", true,
                 "Grades in the Artifact of Command menu and other item choice menus.");
             ShowInInspect = Config.Bind("Where", "Inspect panel", true,

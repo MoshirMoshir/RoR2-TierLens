@@ -21,9 +21,10 @@ namespace TierLens
 
             AddCheckBox(Plugin.Enabled);
             ModSettingsManager.AddOption(new ChoiceOption(Plugin.Mode), Plugin.Guid, Plugin.Name);
+            ModSettingsManager.AddOption(new ChoiceOption(Plugin.BestPick), Plugin.Guid, Plugin.Name);
             foreach (ConfigEntry<bool> entry in new[]
             {
-                Plugin.PerSurvivor, Plugin.ShowLetter, Plugin.ShowBorder, Plugin.HighVisibility, Plugin.ShowBestPick,
+                Plugin.PerSurvivor, Plugin.ShowLetter, Plugin.ShowBorder, Plugin.HighVisibility,
                 Plugin.ShowInPicker, Plugin.ShowInInspect, Plugin.ShowOnPickup,
                 Plugin.ShowInLookingGlass, // only bound when LookingGlass is installed
             })

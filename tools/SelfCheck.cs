@@ -2,78 +2,122 @@
 //   Copy-Item "$env:APPDATA\r2modmanPlus-local\RiskOfRain2\profiles\VanillaQoL\BepInEx\core\BepInEx.dll" bin\
 //   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -platform:x86 -r:bin\BepInEx.dll -out:bin\SelfCheck.exe tools\SelfCheck.cs
 //   bin\SelfCheck.exe bin\TierLens.dll      (exit code = number of failures)
-// Self-check for TierLens.GradeTable.Parse/TryGet/TryGetStacking and the adaptive score.
+// Self-check for the grade file parser (grades, [Roles], [Rules]) and the adaptive score.
 using System;
+using System.Linq.Expressions;
 using System.Reflection;
 static class SelfCheck
 {
     static Assembly asm;
+    static Type tableType;
     static object table;
-    static MethodInfo tryGet;
     static int fails;
 
     static int Main(string[] a)
     {
         asm = Assembly.LoadFrom(a[0]);
-        Type type = asm.GetType("TierLens.GradeTable");
+        tableType = asm.GetType("TierLens.GradeTable");
         var log = new BepInEx.Logging.ManualLogSource("test");
-        string[] lines = { "# comment", "Syringe = S", "bear=a", "[CommandoBody]", "Crowbar = s", "Mushroom = -", "Broken line", "Hoof = Z",
-            "[Stacking]", "Feather = once", "Bear = WEAK", "Hoof = sometimes" };
-        table = type.GetMethod("Parse").Invoke(null, new object[] { lines, "test", log });
-        tryGet = type.GetMethod("TryGet");
-        Check("General", "Syringe", "S", true);
-        Check("general", "BEAR", "A", true);            // case-insensitive section and item
-        Check("CommandoBody", "Crowbar", "S", true);     // lowercase grade
-        Check("CommandoBody", "Mushroom", "None", true); // '-' = explicitly ungraded
-        Check("CommandoBody", "Hoof", "", false);        // invalid grade line skipped
-        Check("General", "Crowbar", "", false);          // sections stay separate
-        Check("Stacking", "Feather", "", false);         // stacking lines are not grades
+        string[] lines =
+        {
+            "# comment", "Syringe = S", "bear=a", "[CommandoBody]", "Crowbar = s", "Mushroom = -", "Broken line", "Hoof = Z",
+            "[Roles]", "CritGlasses = crit 10", "AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit",
+            "CritDamage = critdamage, scales crit", "Feather = jumps", "Ring = crit 5 once",
+            "DeathMark = debuffboost, scales debuff", "Bad = crit ten",
+            "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "debuff = full 3, distinct", "bogus = maybe",
+            "[Rules:RailgunnerBody]", "crit = uncapped, base 100",
+        };
+        table = tableType.GetMethod("Parse").Invoke(null, new object[] { lines, "test", log });
 
-        MethodInfo tryStacking = type.GetMethod("TryGetStacking");
-        Stacking(tryStacking, "feather", "Once", true);
-        Stacking(tryStacking, "Bear", "Weak", true);
-        Stacking(tryStacking, "Hoof", "", false);        // invalid stacking skipped
+        Grade("General", "Syringe", "S", true);
+        Grade("general", "BEAR", "A", true);            // case-insensitive section and item
+        Grade("CommandoBody", "Crowbar", "S", true);     // lowercase grade
+        Grade("CommandoBody", "Mushroom", "None", true); // '-' = explicitly ungraded
+        Grade("CommandoBody", "Hoof", "", false);        // invalid grade line skipped
+        Grade("General", "Crowbar", "", false);          // sections stay separate
+        Grade("Roles", "Feather", "", false);            // role lines are not grades
 
-        // Score = value / (1 + falloff * held), S = 5 ... D = 1; thresholds S 4.5, A 3.5, B 2.5, C 1.5.
-        Adaptive("S", "Normal", 0, false, "S");
-        Adaptive("S", "Normal", 1, false, "S");          // 4.55
-        Adaptive("S", "Normal", 2, false, "A");          // 4.17
-        Adaptive("S", "Normal", 5, false, "B");          // 3.33
-        Adaptive("S", "Strong", 2, false, "S");          // 4.55
-        Adaptive("S", "Weak", 1, false, "A");            // 4.0
-        Adaptive("A", "Weak", 4, false, "C");            // 2.0
-        Adaptive("S", "Once", 0, false, "S");
-        Adaptive("S", "Once", 1, false, "D");
-        Adaptive("S", "Crit", 0, true, "D");             // at 100% crit chance
-        Adaptive("D", "Normal", 20, false, "D");         // never below D
+        Found("roles CritGlasses", Roles("critglasses") != null, true);
+        Found("roles Bad (bad amount)", Roles("Bad") != null, false);
+        Found("rule crit", Rule("", "crit") != null, true);
+        Found("rule bogus", Rule("", "bogus") != null, false);
+        Found("rule RailgunnerBody crit", Rule("RailgunnerBody", "crit") != null, true);
+
+        // Score = list value (S 5 ... D 1) x effects; thresholds S 4.5, A 3.5, B 2.5, C 1.5.
+        Rate("Syringe", "S", "", 0, "S", "crit", 100f, 0);             // no roles: never drops
+        Rate("CritGlasses", "S", "", 3, "S", "crit", 31f, 3);          // 31% crit: full gain
+        Rate("CritGlasses", "S", "", 9, "C", "crit", 96f, 9);          // 4 of 10 below the cap: 2.0
+        Rate("CritGlasses", "S", "", 10, "D", "crit", 101f, 10);       // capped
+        Rate("CritGlasses", "S", "RailgunnerBody", 10, "S", "crit", 101f, 10); // crit never caps for her
+        Rate("Feather", "S", "", 2, "S", "jumps", 2f, 2);              // under 'enough'
+        Rate("Feather", "S", "", 3, "A", "jumps", 3f, 3);              // 3/4: 3.75
+        Rate("Feather", "S", "", 6, "C", "jumps", 6f, 6);              // 3/7: 2.14
+        Rate("CritDamage", "A", "", 0, "C", "crit", 1f, 0);            // scales, no crit: 0.425: 1.7
+        Rate("CritDamage", "A", "", 0, "S", "crit", 41f, 4);           // scales, full crit: 1.4: 5.6
+        Rate("CritDamage", "A", "RailgunnerBody", 0, "S", "crit", 1f, 0); // base 100 crit
+        Rate("AttackSpeedOnCrit", "B", "", 0, "C", "crit", 1f, 0);     // wants, no crit: 0.71: 2.14
+        Rate("AttackSpeedOnCrit", "B", "", 0, "A", "crit", 60f, 6);    // wants, plenty: 1.2: 3.6, one grade up
+        Rate("AttackSpeedOnCrit", "B", "", 1, "B", "crit", 26f, 3);    // second copy still gives attack speed
+        Rate("Ring", "S", "", 1, "D", "crit", 6f, 1);                  // only effect is once and already held
+        Rate("DeathMark", "A", "", 0, "B", "debuff", 9f, 1);           // one debuff type (3 copies): 0.73: 2.9
+        Rate("DeathMark", "A", "", 0, "S", "debuff", 3f, 3);           // three types: 1.4: 5.6
         return fails;
     }
 
-    static void Check(string sec, string item, string want, bool found)
+    static void Grade(string sec, string item, string want, bool found)
     {
         object[] args = { sec, item, null };
-        bool ok = (bool)tryGet.Invoke(table, args);
-        bool pass = ok == found && (!found || args[2].ToString() == want);
-        Report(pass, string.Format("[{0}] {1} -> {2}", sec, item, ok ? args[2] : "missing"));
+        bool ok = (bool)tableType.GetMethod("TryGet").Invoke(table, args);
+        Report(ok == found && (!found || args[2].ToString() == want), string.Format("[{0}] {1} -> {2}", sec, item, ok ? args[2] : "missing"));
     }
 
-    static void Stacking(MethodInfo tryStacking, string item, string want, bool found)
+    static void Found(string what, bool got, bool want)
+    {
+        Report(got == want, string.Format("{0} -> {1}", what, got ? "found" : "missing"));
+    }
+
+    static object Roles(string item)
     {
         object[] args = { item, null };
-        bool ok = (bool)tryStacking.Invoke(table, args);
-        bool pass = ok == found && (!found || args[1].ToString() == want);
-        Report(pass, string.Format("[Stacking] {0} -> {1}", item, ok ? args[1] : "missing"));
+        return (bool)tableType.GetMethod("TryGetRoles").Invoke(table, args) ? args[1] : null;
     }
 
-    static void Adaptive(string grade, string kind, int held, bool critCapped, string want)
+    static object Rule(string body, string role)
     {
-        Type adaptive = asm.GetType("TierLens.Adaptive");
+        object[] args = { body, role, null };
+        return (bool)tableType.GetMethod("TryGetRule").Invoke(table, args) ? args[2] : null;
+    }
+
+    // Survivor rule, then general rule, then the default; like Grades.RuleOf with a single table.
+    static string ruleBody;
+    static object RuleFor(string role)
+    {
+        object rule = Rule(ruleBody, role) ?? Rule("", role);
+        return rule ?? asm.GetType("TierLens.RoleRule").GetField("Default").GetValue(null);
+    }
+
+    static void Rate(string item, string grade, string body, int heldThis, string want, string role, float amount, int distinctItems)
+    {
+        Type ruleType = asm.GetType("TierLens.RoleRule");
+        ruleBody = body;
+        ParameterExpression p = Expression.Parameter(typeof(string), "role");
+        Delegate ruleOf = Expression.Lambda(typeof(Func<,>).MakeGenericType(typeof(string), ruleType),
+            Expression.Convert(Expression.Call(typeof(SelfCheck).GetMethod("RuleFor", BindingFlags.Static | BindingFlags.NonPublic), p), ruleType), p).Compile();
+
+        Type holdingsType = asm.GetType("TierLens.Holdings");
+        object held = Activator.CreateInstance(holdingsType);
+        MethodInfo add = holdingsType.GetMethod("Add");
+        for (int i = 0; i < Math.Max(1, distinctItems); i++)
+            add.Invoke(held, new object[] { role, amount / Math.Max(1, distinctItems), distinctItems > 0 });
+
         object g = Enum.Parse(asm.GetType("TierLens.Grade"), grade);
-        object k = Enum.Parse(asm.GetType("TierLens.Stacking"), kind);
-        object score = adaptive.GetMethod("Score").Invoke(null, new object[] { g, k, held, critCapped });
-        object shown = adaptive.GetMethod("FromScore").Invoke(null, new object[] { score });
-        Report(shown.ToString() == want, string.Format("{0} {1} held {2}{3} -> {4} ({5:0.00})",
-            grade, kind, held, critCapped ? " crit-capped" : "", shown, score));
+        object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis });
+        Type ratingType = rating.GetType();
+        object shown = ratingType.GetField("Shown").GetValue(rating);
+        object score = ratingType.GetField("Score").GetValue(rating);
+        object reason = ratingType.GetField("Reason").GetValue(rating);
+        Report(shown.ToString() == want, string.Format("{0} {1}{2} held {3}, {4} {5} -> {6} ({7:0.00}){8}",
+            item, grade, body.Length > 0 ? " as " + body : "", heldThis, role, amount, shown, score, reason != null ? ": " + reason : ""));
     }
 
     static void Report(bool pass, string text)

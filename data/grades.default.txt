@@ -6,9 +6,7 @@
 #
 # Format:   ItemName = S, A, B, C or D   (internal names; '-' means no grade)
 # [General] applies to every survivor. [CommandoBody] etc. override it when 'Per-survivor lists' is on.
-# [Stacking] (at the end) sets how fast adaptive mode lowers a grade for each copy you hold:
-#   strong = keeps its value, weak = diminishing returns, once = only the first copy counts,
-#   crit = normal until 100% crit chance. Items not listed are normal.
+# [Roles] and [Rules] (at the end) drive adaptive mode: see grades.txt for the format.
 
 [General]
 # Main reference: EchoTM's 2026 item rankings (rank order cut into tiers), adjusted with other tier lists.
@@ -412,35 +410,90 @@ ShieldBooster = B
 Medkit = B
 ShieldOnly = D
 
-[Stacking]
-# Linear damage scaling that keeps paying off per copy.
-Syringe = strong
-Missile = strong
-ShinyPearl = strong
-Pearl = strong
-CritDamage = strong
-# Hyperbolic chances, duration or radius only, or capped: the first copies matter most.
-Bear = weak
-ExecuteLowHealthElite = weak
-StunChanceOnHit = weak
-SlowOnHit = weak
-ArmorPlate = weak
-OutOfCombatArmor = weak
-Infusion = weak
-AlienHead = weak
-Behemoth = weak
-MoreMissile = weak
-DeathMark = weak
-Talisman = weak
-ImmuneToDebuff = weak
-FallBoots = weak
-TPHealingNova = weak
-Squid = weak
-Phasing = weak
-BearVoid = weak
-HealingPotion = weak
-Feather = weak
-Clover = weak
-SprintOutOfCombat = weak
-# Crit chance over 100% does nothing.
-CritGlasses = crit
+[Roles]
+# Adaptive mode. An item not listed here keeps its list grade however many you hold (Syringe, Crowbar...).
+# Only the first role an item gives is scored; the others count toward what you hold.
+# ---- Crit chance. Permanent sources only, as the game's stat code adds them: temporary crit
+# (Hiker's Boots, buffs) never counts toward the cap.
+CritGlasses = crit 10
+ShinyPearl = allstats, crit 10
+AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit
+HealOnCrit = sustain, crit 5 once, wants crit
+BleedOnHitAndExplode = debuff, crit 5 once, wants crit
+CritDamage = critdamage, scales crit
+# ---- Movement
+Hoof = speed
+SprintBonus = speed
+SpeedBoostPickup = speed
+SprintOutOfCombat = speed
+MoveSpeedOnKill = speed
+JumpBoost = speed
+AttackSpeedAndMoveSpeed = attackspeed, speed
+Feather = jumps
+RechargeableJump = jumps
+# ---- Chance items with diminishing (hyperbolic) stacking, and armor
+Bear = block
+BearVoid = block
+ExecuteLowHealthElite = execute
+StunChanceOnHit = stun
+ArmorPlate = armor
+OutOfCombatArmor = armor
+SprintArmor = armor
+# ---- Healing, and items that multiply it
+Seed = sustain
+HealWhileSafe = sustain
+Medkit = sustain
+Mushroom = sustain
+MushroomVoid = sustain
+Plant = sustain
+TPHealingNova = sustain
+Knurl = sustain
+IncreaseHealing = healboost, scales sustain
+RepeatHeal = healboost, wants sustain
+NovaOnHeal = healdamage, scales sustain
+BarrierOnOverHeal = barrier, wants sustain
+BarrierOnKill = barrier
+# ---- Cooldowns
+AlienHead = cooldown
+LunarBadLuck = cooldown
+# ---- Burn and debuffs (Ignition Tank needs burns; Death Mark and Noxious Thorn need debuff types)
+IgniteOnKill = burn, debuff
+FireRing = burn, debuff
+StrengthenBurn = burnboost, scales burn
+BleedOnHit = debuff
+BleedOnHitVoid = debuff
+SlowOnHit = debuff
+SlowOnHitVoid = debuff
+IceRing = debuff
+PermanentDebuffOnHit = debuff
+ArmorReductionOnHit = debuff
+DeathMark = debuffboost, scales debuff
+TriggerEnemyDebuffs = debuffboost, wants debuff
+
+[Rules]
+# Roles not listed here never drop (attack speed, damage, procs, health...).
+# Lacking a role never raises an item: nothing steers you toward stats you don't need.
+crit = cap 100, full 40
+speed = enough 8
+jumps = enough 3
+block = enough 4
+execute = enough 3
+stun = enough 4
+armor = enough 6
+sustain = enough 4
+barrier = enough 3
+cooldown = enough 3
+burn = full 2
+debuff = full 3, distinct
+
+[Rules:RailgunnerBody]
+# Her passive turns crit chance into weak-point crit damage, so crit never caps and always feeds crit items.
+crit = uncapped, base 100
+
+[Rules:MageBody]
+# Flamethrower ignites.
+burn = full 2, base 1
+
+[Rules:CrocoBody]
+# Poison counts as a debuff type.
+debuff = full 3, distinct, base 1

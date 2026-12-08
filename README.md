@@ -2,7 +2,7 @@
 
 Letter grades (**S**, **A**, **B**, **C**, **D**) for Risk of Rain 2 items, shown where you decide what to take:
 
-- **Command and other picker menus**: a grade letter in the corner of every option and a border in the grade's color. In adaptive mode the best choice gets a star.
+- **Command and other picker menus**: a grade letter in the corner of every option. In adaptive mode the best choice is marked.
 - **Inspect panel**: the same badge when you press Tab on a ground item, multishop terminal or printer.
 - **Pickup popup**: the badge on the icon of the item you just picked up.
 - **LookingGlass tooltips**: a `TierLens: S` line at the top of [LookingGlass](https://thunderstore.io/package/DropPod/LookingGlass/) item tooltips (inventory, scoreboard, Command hover, pings).
@@ -11,19 +11,20 @@ Client-side: the host and other players don't need the mod.
 
 ## Adaptive and static mode
 
-**Adaptive** (default): each copy you already hold lowers an item's grade, so a fresh good item beats a fifth copy of one you have. How fast depends on how the item stacks:
+**Adaptive** (default): an item keeps its list grade unless what you already hold changes what it would add. Stacking alone never lowers a grade: ten Soldier's Syringes leave Syringe at its list grade.
 
-| Stacking | Effect per copy held | Examples |
-|---|---|---|
-| strong | barely drops | Soldier's Syringe, ATG Missile, pearls |
-| normal | drops about a grade every few copies | most items |
-| weak | drops quickly | Tougher Times, Old Guillotine, Hopoo Feather |
-| once | D after the first copy | |
-| crit | normal, D once you have 100% crit chance | Lens-Maker's Glasses |
+- **Hard caps**: crit chance stops at 100%. Lens-Maker's Glasses drops only as your permanent crit nears 100%, counted the way the game's stat code adds it: survivor base, 10% per Glasses or Irradiant Pearl, 5% from Predatory Instincts, Harvester's Scythe and Shatterspleen. Temporary crit (Hiker's Boots, buffs) doesn't count. Railgunner turns crit into weak-point damage, so for her it never caps.
+- **Enough is enough**: some roles stop paying off, such as extra jumps, block chance (Tougher Times), execute, armor, healing, movement speed and cooldown reduction. Their items drop once you hold that many.
+- **Synergy**: items that multiply something else are weaker without it and rise with it. Laser Scope needs crit, Ignition Tank needs burns, Death Mark and Noxious Thorn need debuff types, Rejuvenation Rack needs healing. Mild synergy lifts an item at most one grade; items that do nothing without their partner (Laser Scope, Ignition Tank, Death Mark) go as far as the score says.
+- **No balancing**: lacking a stat never raises an item, so the grades never steer you toward health.
 
-The score is `grade value / (1 + falloff × copies held)`, with S = 5 down to D = 1 and falloff 0.05 (strong), 0.1 (normal) or 0.25 (weak). Equipment always shows its list grade. LookingGlass tooltips show the list grade next to the adjusted one when they differ.
+Equipment always shows its list grade. LookingGlass tooltips show the list grade and the reason when they differ, e.g. `TierLens: C (list S: crit 96 of 100 cap)`.
 
 **Static**: always the list grade.
+
+### Best pick marker
+
+In adaptive mode the best choice in Command and other picker menus is marked. **Best pick marker** picks the style: a pulsing gold outline (default), a BEST tag, dimming the other options, a star, or off.
 
 ## Grade lists
 
@@ -34,7 +35,7 @@ There is a general list and optional per-survivor lists. With **Per-survivor lis
 3. your `[General]` section
 4. the built-in `[General]` section
 
-### Editing grades and stacking
+### Editing grades and adaptive roles
 
 The files are in `BepInEx/config/TierLens/` (in r2modman: **Settings > Browse profile folder**):
 
@@ -50,11 +51,19 @@ Mushroom = -        # '-' removes the grade
 Mushroom = S
 ```
 
-A `[Stacking]` section sets an item's stacking for adaptive mode:
+Adaptive mode reads `[Roles]` (what an item gives and needs) and `[Rules]` (how each role holds up). The built-in ones are at the end of `grades.default.txt`, and `grades.txt` explains the format:
 
 ```
-[Stacking]
-Feather = once
+[Roles]
+Feather = jumps
+CritDamage = critdamage, scales crit
+
+[Rules]
+jumps = enough 2
+crit = cap 100, full 40
+
+[Rules:RailgunnerBody]
+crit = uncapped, base 100
 ```
 
 Names are the game's internal names (`Bear` is Tougher Times, `CritGlasses` is Lens-Maker's Glasses). Survivor sections use body names such as `CommandoBody`, `HuntressBody` or `EngiBody`. Unknown names are reported in `BepInEx/LogOutput.log`.
@@ -71,7 +80,7 @@ In `BepInEx/config/com.Moshir.TierLens.cfg`, or in game under **Settings > Mod O
 | Grade letter | on | Letter in the corner of item icons |
 | Grade border | off | Colored border around item icons |
 | High visibility | off | Thicker border and a larger letter |
-| Best pick star | on | Adaptive mode: star on the best choice in picker menus |
+| Best pick marker | Pulsing outline | Adaptive mode: Pulsing outline, BEST tag, Dim others, Star or Off |
 | Command and picker menus | on | |
 | Inspect panel | on | |
 | Pickup popup | on | |
