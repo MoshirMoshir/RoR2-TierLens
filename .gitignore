@@ -1,0 +1,18 @@
+# Build output
+bin/
+package/
+*.zip
+*.exe
+
+# Secrets
+.env*
+
+# AI agent files
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+HANDOFF*.md
+GEMINI.md
+.claude/
+.cursor/
+.github/copilot-instructions.md

@@ -1,0 +1,131 @@
+# TierLens built-in grades. PLACEHOLDER: rough community-consensus grades to test the mod with;
+# the curated lists replace this file later (sources: docs/SOURCES.md in the repo).
+#
+# This file is rewritten every time the game starts. To change a grade, copy its line
+# into grades.txt in the same folder and edit it there.
+#
+# Format:   ItemName = S, A, B, C or D   (internal names; '-' means no grade)
+# [General] applies to every survivor. [CommandoBody] etc. override it when 'Per-survivor lists' is on.
+
+[General]
+# ---- White
+Syringe = S
+Bear = S
+Hoof = S
+CritGlasses = A
+AttackSpeedAndMoveSpeed = A
+IgniteOnKill = A
+Crowbar = A
+BossDamageBonus = A
+Tooth = A
+Medkit = A
+SprintBonus = B
+BleedOnHit = B
+BarrierOnKill = B
+ArmorPlate = B
+PersonalShield = B
+SecondarySkillMagazine = B
+TreasureCache = B
+NearbyDamageBonus = B
+StickyBomb = C
+FragileDamageBonus = C
+OutOfCombatArmor = C
+HealWhileSafe = C
+StunChanceOnHit = C
+FlatHealth = D
+Mushroom = D
+HealingPotion = D
+Firework = D
+WardOnLevel = D
+SpeedBoostPickup = D
+# ---- Green
+Missile = S
+ExplodeOnDeath = S
+EquipmentMagazine = S
+ChainLightning = A
+FireRing = A
+IceRing = A
+HealOnCrit = A
+Feather = A
+Bandolier = A
+ExecuteLowHealthElite = A
+PrimarySkillShuriken = B
+AttackSpeedOnCrit = B
+Thorns = B
+SprintArmor = B
+Infusion = B
+DeathMark = C
+WarCryOnMultiKill = C
+Seed = C
+SlowOnHit = C
+StrengthenBurn = C
+JumpBoost = C
+SprintOutOfCombat = C
+TPHealingNova = C
+Phasing = D
+Squid = D
+MoveSpeedOnKill = D
+# ---- Red
+Clover = S
+Behemoth = A
+Dagger = A
+BounceNearby = A
+AlienHead = A
+UtilitySkillMagazine = A
+CritDamage = A
+ImmuneToDebuff = A
+ExtraLife = B
+KillEliteFrenzy = B
+PermanentDebuffOnHit = B
+ArmorReductionOnHit = B
+Talisman = B
+IncreaseHealing = B
+NovaOnHeal = B
+Icicle = C
+ShockNearby = C
+LaserTurbine = C
+FallBoots = C
+MoreMissile = C
+HeadHunter = D
+GhostOnKill = D
+# ---- Boss
+BleedOnHitAndExplode = S
+LightningStrikeOnHit = A
+NovaOnLowHealth = A
+Pearl = B
+ShinyPearl = A
+Knurl = B
+BeetleGland = B
+FireballsOnHit = C
+SiphonOnLowHealth = C
+TitanGoldDuringTP = C
+SprintWisp = C
+# ---- Void
+ExplodeOnDeathVoid = S
+MushroomVoid = A
+BleedOnHitVoid = A
+BearVoid = A
+MissileVoid = B
+SlowOnHitVoid = B
+ChainLightningVoid = B
+ExtraLifeVoid = B
+CloverVoid = C
+CritGlassesVoid = D
+ElementalRingVoid = D
+# ---- Lunar
+LunarDagger = B
+ShieldOnly = B
+AutoCastEquipment = B
+LunarSun = D
+LunarBadLuck = D
+
+[CommandoBody]
+PrimarySkillShuriken = A
+SecondarySkillMagazine = A
+
+[HuntressBody]
+CritGlasses = S
+HealOnCrit = S
+
+[EngiBody]
+Mushroom = A
