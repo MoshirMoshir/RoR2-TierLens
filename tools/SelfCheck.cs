@@ -1,7 +1,7 @@
-// Run after build.ps1 (x86 because BepInEx.dll is 32-bit only):
-//   copy the profile's BepInEx\core\BepInEx.dll next to the exe, then
-//   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -platform:x86 -r:BepInEx.dll -out:SelfCheck.exe tools\SelfCheck.cs
-//   SelfCheck.exe bin\TierLens.dll      (exit code = number of failures)
+// Run after build.ps1, from the repo root in PowerShell (x86 because BepInEx.dll is 32-bit only):
+//   Copy-Item "$env:APPDATA\r2modmanPlus-local\RiskOfRain2\profiles\VanillaQoL\BepInEx\core\BepInEx.dll" bin\
+//   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe -nologo -platform:x86 -r:bin\BepInEx.dll -out:bin\SelfCheck.exe tools\SelfCheck.cs
+//   bin\SelfCheck.exe bin\TierLens.dll      (exit code = number of failures)
 // Self-check for TierLens.GradeTable.Parse/TryGet. Built as x86 because BepInEx.dll is 32-bit only.
 using System;
 using System.Reflection;
