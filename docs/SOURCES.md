@@ -21,3 +21,10 @@ Meal, red, void, green and white rankings. The rank order is cut into S to D. Th
 - https://gamerant.com (Enforcer and Acolyte guides)
 - https://riskofrain2.wiki.gg (item tiers, effects and patch notes)
 - https://deltiasgaming.com/risk-of-rain-2-ror2-all-items-tier-list/ (refuses automated fetches; not used)
+
+## Adaptive roles and rules
+
+- Stacking formulas for every item: https://riskofrain2.wiki.gg/wiki/Module:Items/Data (raw: append `?action=raw`).
+- Checked against the game's code (`RoR2.dll` IL): permanent crit sources in `CharacterBody.RecalculateStats`,
+  Death Mark's 4-debuff threshold in `GlobalEventManager.ProcDeathMark`, Focused Convergence's cap of 3 in
+  `HoldoutZoneController.FocusConvergenceController`.
