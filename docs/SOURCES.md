@@ -34,4 +34,7 @@ Meal, red, void, green and white rankings. The rank order is cut into S to D. Th
   (same-source bonuses add, different sources multiply; Tougher Times 8-12 sweet spot).
 - Damage sources multiply: https://youtu.be/7MTKPm1f8WM. When to stop stacking (Lens-Maker 10, Focused
   Convergence 3, Beads 1, Backup Magazine 4-5, Crowbar 1-3): https://youtu.be/QM9lRiImr58.
+- Community consensus (r/riskofrain "I have two friends who are giving me different pieces of advice",
+  screenshot): variety for damage multipliers and proc chains; stack chance items to their cap (Lens-Maker's,
+  Tri-Tip), Gasoline/Wisp/AtG/bands scale well per copy; Slug, Medkit, Feather, Quail need only a few.
 - Survivor proc coefficients: riskofrain2.wiki.gg survivor pages (skill infoboxes).

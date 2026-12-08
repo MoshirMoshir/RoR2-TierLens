@@ -503,12 +503,12 @@ DeathMark = debuffboost, scales debuff
 # What each copy after the first adds, relative to the first, from the first-copy and per-stack values
 # (riskofrain2.wiki.gg Module:Items/Data). Items not listed scale linearly (1): their next copy adds as much
 # as the first did, e.g. Soldier's Syringe, AtG Missile, Hiker's Boots (crit chance and crit damage grow
-# together, so its second copy adds slightly more than the first).
+# together, so its second copy adds slightly more than the first). Gasoline and Will-o'-the-wisp count as
+# linear too: each copy adds damage and blast radius (Gasoline 150% +75%, 12 m +4 m), so the area grows faster.
 # ---- White
 BarrierOnCooldown = 0.25
 DelayedDamage = 0.35
 Firework = 0.5
-IgniteOnKill = 0.5
 Medkit = 0.6
 Mushroom = 0.5
 Tooth = 0.6
@@ -524,7 +524,6 @@ Bandolier = 0.45
 DeathMark = 0.4
 EnergizedOnEquipmentUse = 0.5
 EquipmentMagazine = 0.8
-ExplodeOnDeath = 0.8
 ExtraShrineItem = 0.25
 FreeChest = 0.4
 HealOnCrit = 0.5
@@ -595,6 +594,12 @@ Crowbar = 0.75
 FragileDamageBonus = 0.2
 NearbyDamageBonus = 0.2
 BossDamageBonus = 0.2
+# ---- Chance items on the way to their 100% cap: worth printing up to it (10 Lens-Maker's is 100% crit, and
+# every on-crit item then procs on every hit); the cap rule in [Rules] stops them there.
+CritGlasses = 0.05
+BleedOnHit = 0.05
+StickyBomb = 0.05
+BleedOnHitVoid = 0.05
 # ---- Multiply per copy: the next copy is worth as much as the first
 # Shaped Glass doubles damage again with each copy; each Alien Head makes skills 1.33x as frequent.
 LunarDagger = 0
