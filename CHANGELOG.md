@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Adaptive mode, now the default: grades follow what you already hold. Crit items stop at your real 100% permanent crit, roles that stop paying off (jumps, block chance, healing...) drop once you have enough, and synergy items (Laser Scope, Ignition Tank, Death Mark) rise or fall with what they need. Plain stacking never lowers a grade. Built from every item's real stacking formula rather than its description. Roles and rules are editable (`[Roles]`, `[Rules]`). Static mode keeps the list grades.
+- Adaptive mode, now the default: grades follow what you already hold. Crit items stop at your real 100% permanent crit, roles that stop paying off (jumps, block chance, healing...) drop once you have enough, and synergy items (Laser Scope, Ignition Tank, Death Mark) rise or fall with what they need. Plain stacking never lowers a grade. Extra copies count for what they really add (a second Ukulele only adds targets), and best pick favors a new item over another copy on a near tie. Built from every item's real stacking formula rather than its description. Roles and rules are editable (`[Roles]`, `[Rules]`). Static mode keeps the list grades.
 - Best pick marker: in adaptive mode the best choice in Command and other picker menus is marked with a pulsing gold outline, a BEST tag, dimming the rest, or a star (setting).
 - Slimmer default badge: thinner border and a smaller letter. The old look is the **High visibility** setting. The grade border is now off by default.
 - Curated general and per-survivor grade lists replace the placeholders.

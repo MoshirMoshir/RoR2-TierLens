@@ -24,6 +24,7 @@ static class SelfCheck
             "[Roles]", "CritGlasses = crit 10", "AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit",
             "CritDamage = critdamage, scales crit", "Feather = jumps", "Ring = crit 5 once",
             "DeathMark = debuffboost, scales debuff", "Hoof = speed 14", "Bad = crit ten",
+            "[Copies]", "ChainLightning = 0.35", "Bad2 = lots",
             "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "speed = enough 100", "debuff = full 3, distinct", "bogus = maybe",
             "[Rules:RailgunnerBody]", "crit = uncapped, base 100",
         };
@@ -39,12 +40,17 @@ static class SelfCheck
 
         Found("roles CritGlasses", Roles("critglasses") != null, true);
         Found("roles Bad (bad amount)", Roles("Bad") != null, false);
+        Found("copies ChainLightning", CopyValue("ChainLightning") == 0.35f, true);
+        Found("copies Bad2 (not a number)", CopyValue("Bad2") != 1f, false);
         Found("rule crit", Rule("", "crit") != null, true);
         Found("rule bogus", Rule("", "bogus") != null, false);
         Found("rule RailgunnerBody crit", Rule("RailgunnerBody", "crit") != null, true);
 
         // Score = list value (S 5 ... D 1) x effects; thresholds S 4.5, A 3.5, B 2.5, C 1.5.
         Rate("Syringe", "S", "", 0, "S", "crit", 100f, 0);             // no roles: never drops
+        Rate("Syringe", "S", "", 10, "S", "crit", 100f, 0);            // linear, no [Copies]: never drops
+        Rate("ChainLightning", "S", "", 0, "S", "crit", 0f, 0);        // first copy
+        Rate("ChainLightning", "S", "", 1, "C", "crit", 0f, 0);        // copies add 35%: 1.75
         Rate("CritGlasses", "S", "", 3, "S", "crit", 31f, 3);          // 31% crit: full gain
         Rate("CritGlasses", "S", "", 9, "C", "crit", 96f, 9);          // 4 of 10 below the cap: 2.0
         Rate("CritGlasses", "S", "", 10, "D", "crit", 101f, 10);       // capped
@@ -63,6 +69,13 @@ static class SelfCheck
         Rate("Ring", "S", "", 1, "D", "crit", 6f, 1);                  // only effect is once and already held
         Rate("DeathMark", "A", "", 0, "B", "debuff", 9f, 1);           // one debuff type (3 copies): 0.73: 2.9
         Rate("DeathMark", "A", "", 0, "S", "debuff", 3f, 3);           // three types: 1.4: 5.6
+        // A held item needs a 10% lead over a new one to be the best pick.
+        Type ratingType = asm.GetType("TierLens.Rating");
+        object held = Activator.CreateInstance(ratingType);
+        ratingType.GetField("Score").SetValue(held, 5f);
+        ratingType.GetField("Held").SetValue(held, 1);
+        float pick = (float)asm.GetType("TierLens.Adaptive").GetMethod("PickScore").Invoke(null, new object[] { held });
+        Report(Math.Abs(pick - 4.5f) < 0.001f, string.Format("pick score of a held S item -> {0:0.00}", pick));
         return fails;
     }
 
@@ -82,6 +95,12 @@ static class SelfCheck
     {
         object[] args = { item, null };
         return (bool)tableType.GetMethod("TryGetRoles").Invoke(table, args) ? args[1] : null;
+    }
+
+    static float CopyValue(string item)
+    {
+        object[] args = { item, null };
+        return (bool)tableType.GetMethod("TryGetCopyValue").Invoke(table, args) ? (float)args[1] : 1f;
     }
 
     static object Rule(string body, string role)
@@ -113,7 +132,7 @@ static class SelfCheck
             add.Invoke(held, new object[] { role, amount / Math.Max(1, distinctItems), distinctItems > 0 });
 
         object g = Enum.Parse(asm.GetType("TierLens.Grade"), grade);
-        object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis });
+        object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis, CopyValue(item) });
         Type ratingType = rating.GetType();
         object shown = ratingType.GetField("Shown").GetValue(rating);
         object score = ratingType.GetField("Score").GetValue(rating);

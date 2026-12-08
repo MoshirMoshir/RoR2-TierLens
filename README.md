@@ -14,7 +14,9 @@ Client-side: the host and other players don't need the mod.
 **Adaptive** (default): an item keeps its list grade unless what you already hold changes what it would add. Stacking alone never lowers a grade: ten Soldier's Syringes leave Syringe at its list grade.
 
 - **Hard caps**: crit, bleed (Tri-Tip Dagger) and collapse (Needletick) chance stop at 100%, and Focused Convergence does nothing past 3 stacks. Crit chance: Lens-Maker's Glasses drops only as your permanent crit nears 100%, counted the way the game's stat code adds it: survivor base, 10% per Glasses or Irradiant Pearl, 5% from Predatory Instincts, Harvester's Scythe and Shatterspleen. Temporary crit (Hiker's Boots, buffs) doesn't count. Railgunner turns crit into weak-point damage, so for her it never caps.
-- **Enough is enough**: some roles stop paying off past a point: movement speed (+100%), extra jumps (3), block chance, armor, healing, barrier and cooldown reduction (about 9 Alien Heads, where skills hit the 0.5 s floor). Items whose first copy is most of their value drop on the second: Sale Star, Pocket I.C.B.M., Happiest Mask, Gesture of the Drowned, and after two Bandolier and Brilliant Behemoth.
+- **Enough is enough**: some roles stop paying off past a point: movement speed (+100%), extra jumps (3), block chance, armor, healing, barrier and cooldown reduction (about 9 Alien Heads, where skills hit the 0.5 s floor). 
+- **Extra copies are worth what they add**: many items bring their whole effect with the first copy and only a part with more. Ukulele's chance and damage are fixed and copies add 2 targets, so a second Ukulele counts 35% of the first. Every item's value per extra copy comes from its first-copy and per-stack numbers (`[Copies]`). Items that scale linearly keep their grade; Hiker's Boots even gains, since its crit chance and crit damage grow together.
+- **New beats familiar on a near tie**: in the best-pick marker, another copy of an item you hold needs a 10% lead over a new item, since a new item adds a new effect.
 - **Stacking math**: grades follow each item's real formula (wiki stack data, checked against the game's code where it matters), not its description. Hyperbolic and exponential items aren't penalized for the label alone: Old Guillotine's hyperbolic threshold still multiplies damage against elites by 1 + 0.13 per copy, and each Alien Head makes skills 1.33x as frequent.
 - **Synergy**: items that multiply something else are weaker without it and rise with it. Laser Scope needs crit, Ignition Tank needs burns, Death Mark and Noxious Thorn need debuff types, Rejuvenation Rack needs healing. Mild synergy lifts an item at most one grade; items that do nothing without their partner (Laser Scope, Ignition Tank, Death Mark) go as far as the score says.
 - **No balancing**: lacking a stat never raises an item, so the grades never steer you toward health.
@@ -52,7 +54,7 @@ Mushroom = -        # '-' removes the grade
 Mushroom = S
 ```
 
-Adaptive mode reads `[Roles]` (what an item gives and needs) and `[Rules]` (how each role holds up). The built-in ones are at the end of `grades.default.txt`, and `grades.txt` explains the format:
+Adaptive mode reads `[Roles]` (what an item gives and needs), `[Copies]` (what each extra copy adds) and `[Rules]` (how each role holds up). The built-in ones are at the end of `grades.default.txt`, and `grades.txt` explains the format:
 
 ```
 [Roles]

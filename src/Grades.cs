@@ -49,12 +49,16 @@ namespace TierLens
         private readonly Dictionary<string, Dictionary<string, Grade>> sections =
             new Dictionary<string, Dictionary<string, Grade>>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ItemRoles> roles = new Dictionary<string, ItemRoles>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, float> copies = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         // Keyed by body name; "" is the general [Rules] section.
         private readonly Dictionary<string, Dictionary<string, RoleRule>> rules =
             new Dictionary<string, Dictionary<string, RoleRule>>(StringComparer.OrdinalIgnoreCase);
 
         public IEnumerable<KeyValuePair<string, Dictionary<string, Grade>>> Sections => sections;
         public IEnumerable<string> RoleItems => roles.Keys;
+        public IEnumerable<string> CopyItems => copies.Keys;
+
+        public bool TryGetCopyValue(string item, out float value) => copies.TryGetValue(item, out value);
         public IEnumerable<string> RuleSurvivors => rules.Keys;
 
         public bool TryGetRoles(string item, out ItemRoles found) => roles.TryGetValue(item, out found);
@@ -93,6 +97,15 @@ namespace TierLens
                         log.LogWarning($"{source} line {number}: expected 'ItemName = role [amount] [once], wants role, scales role', got '{line}'");
                     continue;
                 }
+                if (section.Equals(Grades.CopiesSection, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (key != null && float.TryParse(value.Trim(), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float copyValue) && copyValue >= 0f && copyValue <= 2f)
+                        table.copies[key] = copyValue;
+                    else
+                        log.LogWarning($"{source} line {number}: expected 'ItemName = 0.5' (value of each extra copy, 0 to 2), got '{line}'");
+                    continue;
+                }
                 if (Grades.IsRulesSection(section, out string body))
                 {
                     if (key != null && Adaptive.TryParseRule(value, out RoleRule rule))
@@ -129,6 +142,7 @@ namespace TierLens
     {
         public const string GeneralSection = "General";
         public const string RolesSection = "Roles";
+        public const string CopiesSection = "Copies";
         private const string RulesSection = "Rules";
         private const string DefaultsResource = "TierLens.grades.default.txt";
 
@@ -223,6 +237,12 @@ namespace TierLens
             return body != null;
         }
 
+        private static float CopyValueOf(string itemName)
+        {
+            if (user.TryGetCopyValue(itemName, out float value)) return value;
+            return defaults.TryGetCopyValue(itemName, out value) ? value : 1f;
+        }
+
         private static ItemRoles RolesOf(string itemName)
         {
             if (user.TryGetRoles(itemName, out ItemRoles roles)) return roles;
@@ -254,7 +274,7 @@ namespace TierLens
             Inventory inventory = LocalUserManager.GetFirstLocalUser()?.cachedMaster?.inventory;
             int heldThis = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
             Holdings held = HoldingsOf(inventory, body, heldOffset < 0 ? def.itemIndex : ItemIndex.None);
-            return Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis);
+            return Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis, CopyValueOf(def.name));
         }
 
         // Sums the roles of every item you hold. Only permanent items count, so temporary items and buffs
@@ -319,6 +339,9 @@ namespace TierLens
             foreach (string item in table.RoleItems)
                 if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
                     log.LogWarning($"{source}: unknown item '{item}' in [{RolesSection}]");
+            foreach (string item in table.CopyItems)
+                if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
+                    log.LogWarning($"{source}: unknown item '{item}' in [{CopiesSection}]");
             foreach (string body in table.RuleSurvivors)
                 if (body.Length > 0 && BodyCatalog.FindBodyIndex(body) == BodyIndex.None)
                     log.LogWarning($"{source}: unknown survivor section [{RulesSection}:{body}]");
@@ -343,6 +366,8 @@ namespace TierLens
 #            cap = hard limit (crit 100). enough = value falls past N. full = amount that fully feeds wants/scales.
 #            base = amount the survivor starts with. distinct = count different items, not copies.
 #   [Rules:RailgunnerBody] overrides a rule for one survivor.
+#   [Copies] what each copy after the first adds, relative to the first:   ItemName = 0.35
+#            1 (the default) for items that scale linearly; Ukulele's extra copies only add targets, so 0.35.
 # The built-in roles and rules are at the end of grades.default.txt. Roles not listed in [Rules] never drop.
 #
 # Examples (remove the # to use them):

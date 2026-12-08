@@ -67,6 +67,7 @@ namespace TierLens
         public Grade Shown;   // after adaptive adjustments (same as Base in static mode)
         public float Score;   // continuous value behind Shown, used to pick the best option
         public string Reason; // the biggest adaptive effect, for tooltips; null when there is none
+        public int Held;      // copies already held (adaptive mode only)
 
         public static readonly Rating None = new Rating { Base = Grade.None, Shown = Grade.None, Score = -1f };
 
@@ -86,21 +87,40 @@ namespace TierLens
         private const float ScalesMin = 0.4f, ScalesRange = 1.0f;
         private const float AlreadyHave = 0.2f; // an item whose only effect you already have
 
+        // A new item brings a new effect and new synergies; another copy of one you hold has to beat it by this much.
+        private const float NewItemEdge = 0.9f;
+
+        // Score for choosing the best option of a menu.
+        public static float PickScore(Rating rating) => rating.Held > 0 ? rating.Score * NewItemEdge : rating.Score;
+
         // S = 5 ... D = 1.
         public static float Value(Grade grade) => grade == Grade.None ? -1f : (int)grade + 1;
 
         public static Grade FromScore(float score) =>
             score >= 4.5f ? Grade.S : score >= 3.5f ? Grade.A : score >= 2.5f ? Grade.B : score >= 1.5f ? Grade.C : Grade.D;
 
-        // heldThis: copies of this item you already hold. Kept free of game types so tools/SelfCheck.cs can test it.
-        public static Rating Rate(Grade baseGrade, ItemRoles roles, Func<string, RoleRule> ruleOf, Holdings held, int heldThis)
+        // heldThis: copies of this item you already hold. copyValue: what each copy after the first adds,
+        // relative to the first ([Copies]; 1 for items that scale linearly). Kept free of game types so
+        // tools/SelfCheck.cs can test it.
+        public static Rating Rate(Grade baseGrade, ItemRoles roles, Func<string, RoleRule> ruleOf, Holdings held, int heldThis,
+            float copyValue = 1f)
         {
             float value = Value(baseGrade);
-            if (baseGrade == Grade.None || roles == null) return Rating.Static(baseGrade);
+            if (baseGrade == Grade.None) return Rating.Static(baseGrade);
+            if (roles == null) roles = new ItemRoles();
 
             float factor = 1f;
             string reason = null;
             float strongest = 0f; // the effect furthest from 1 explains the grade
+
+            // Another copy of an item whose first copy brings the whole effect (Ukulele's chance and damage)
+            // and later ones only a part (+2 targets) is worth that part.
+            if (heldThis > 0 && copyValue != 1f)
+            {
+                factor *= copyValue;
+                Track(copyValue, string.Format(CultureInfo.InvariantCulture, "another copy adds {0:0}% of the first", copyValue * 100f),
+                    ref strongest, ref reason);
+            }
 
             if (roles.Gives.Count > 0)
             {
@@ -148,7 +168,7 @@ namespace TierLens
             float score = value * factor;
             if (!scales) score = Math.Min(score, value + 1f); // mild synergy lifts an item one grade at most
             Grade shown = FromScore(score);
-            return new Rating { Base = baseGrade, Shown = shown, Score = score, Reason = shown == baseGrade ? null : reason };
+            return new Rating { Base = baseGrade, Shown = shown, Score = score, Reason = shown == baseGrade ? null : reason, Held = heldThis };
         }
 
         private static void Track(float f, string why, ref float strongest, ref string reason)

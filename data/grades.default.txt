@@ -6,7 +6,7 @@
 #
 # Format:   ItemName = S, A, B, C or D   (internal names; '-' means no grade)
 # [General] applies to every survivor. [CommandoBody] etc. override it when 'Per-survivor lists' is on.
-# [Roles] and [Rules] (at the end) drive adaptive mode: see grades.txt for the format.
+# [Roles], [Copies] and [Rules] (at the end) drive adaptive mode: see grades.txt for the format.
 
 [General]
 # Main reference: EchoTM's 2026 item rankings (rank order cut into tiers), adjusted with other tier lists.
@@ -482,13 +482,8 @@ AlienHead = cooldown
 HalfAttackSpeedHalfCooldowns = cooldown 2.4
 LunarBadLuck = cooldown 1.5
 
-# ---- Items whose first copy is most of their value
-LowerPricedChests = salestar
-Bandolier = ammo
+# ---- Items that need a source to work with
 MoreMissile = icbm, scales missile
-Behemoth = behemoth
-GhostOnKill = mask
-AutoCastEquipment = gesture
 
 # ---- Sources other items feed on
 Missile = missile
@@ -501,6 +496,91 @@ IceRing = debuff
 PermanentDebuffOnHit = debuff
 ArmorReductionOnHit = debuff
 DeathMark = debuffboost, scales debuff
+
+[Copies]
+# What each copy after the first adds, relative to the first, from the first-copy and per-stack values
+# (riskofrain2.wiki.gg Module:Items/Data). Items not listed scale linearly (1): their next copy adds as much
+# as the first did, e.g. Soldier's Syringe, AtG Missile, Hiker's Boots (crit chance and crit damage grow
+# together, so its second copy adds slightly more than the first).
+# ---- White
+BarrierOnCooldown = 0.25
+DelayedDamage = 0.35
+Firework = 0.5
+IgniteOnKill = 0.5
+Medkit = 0.6
+Mushroom = 0.5
+Tooth = 0.6
+TreasureCache = 0.4
+WardOnLevel = 0.3
+AttackSpeedPerNearbyAllyOrEnemy = 0.8
+IncreaseDamageOnMultiKill = 0.9
+# ---- Green
+# Ukulele: chance and damage are fixed; copies add 2 targets and 2 m.
+ChainLightning = 0.35
+AttackSpeedOnCrit = 0.6
+Bandolier = 0.45
+DeathMark = 0.4
+EnergizedOnEquipmentUse = 0.5
+EquipmentMagazine = 0.8
+ExplodeOnDeath = 0.8
+ExtraShrineItem = 0.25
+FreeChest = 0.4
+HealOnCrit = 0.5
+MoveSpeedOnKill = 0.5
+PrimarySkillShuriken = 0.65
+SlowOnHit = 0.5
+Thorns = 0.4
+WarCryOnMultiKill = 0.6
+ExtraStatsOnLevelUp = 0.25
+KnockBackHitEnemies = 0.5
+IncreasePrimaryDamage = 0.35
+TriggerEnemyDebuffs = 0.5
+TeleportOnLowHealth = 0.5
+DronesDropDynamite = 0.35
+JumpDamageStrike = 0.7
+# Sale Star: the first copy doubles a chest each stage; more only add a hyperbolic 5% chance.
+LowerPricedChests = 0.1
+# ---- Red
+ArmorReductionOnHit = 0.3
+Behemoth = 0.4
+BounceNearby = 0.7
+DroneWeapons = 0.5
+GhostOnKill = 0.3
+HeadHunter = 0.6
+Icicle = 0.6
+ImmuneToDebuff = 0.8
+# Pocket I.C.B.M.: the first copy triples missiles, more add 50% missile damage.
+MoreMissile = 0.25
+Plant = 0.5
+ShockNearby = 0.5
+Talisman = 0.5
+UtilitySkillMagazine = 0.8
+SharedSuffering = 0.5
+ItemDropChanceOnKill = 0.2
+# ---- Boss
+BleedOnHitAndExplode = 0.9
+MushShot = 0.2
+NovaOnLowHealth = 0.5
+TitanGoldDuringTP = 0.7
+WispOnKill = 0.35
+ShockDamageAura = 0.5
+# ---- Lunar
+AutoCastEquipment = 0.3
+LunarPrimaryReplacement = 0.8
+LunarSecondaryReplacement = 0.3
+LunarSpecialReplacement = 0.3
+LunarUtilityReplacement = 0.6
+ShieldOnly = 0.5
+LunarSun = 0.6
+RandomDamageZone = 0.5
+# ---- Void
+BearVoid = 0.3
+ExplodeOnDeathVoid = 0.6
+# ---- Hallowed
+BlightZone = 0.35
+CausticPheromones = 0.5
+SprintDamage = 0.4
+VileCenser = 0.5
 
 [Rules]
 # Roles not listed here never drop (attack speed, damage, procs, health...).
@@ -519,16 +599,6 @@ root = enough 4
 sustain = enough 4
 barrier = enough 3
 cooldown = enough 9
-# Sale Star: extra copies only add a hyperbolic 5% chance. Bandolier: drop chance 1-1/(n+1)^0.33
-# (21%, 31%, 37%...). Pocket I.C.B.M.: the first copy triples missiles, more add 50% missile damage.
-# Brilliant Behemoth, Happiest Mask: more copies only add radius or ghost duration.
-# Gesture of the Drowned: cooldown reduction 50%, then 15% per copy.
-salestar = enough 1
-ammo = enough 2
-icbm = enough 1
-behemoth = enough 2
-mask = enough 1
-gesture = enough 1
 burn = full 2
 missile = full 2
 # Death Mark needs 4 different debuffs or damage-over-time effects on the target.

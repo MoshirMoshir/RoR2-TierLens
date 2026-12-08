@@ -108,7 +108,8 @@ namespace TierLens
 
         private static Dictionary<string, PickupIndex> pickupByNameToken;
 
-        // Highest score among rated options, ties going to the better list grade. -1 when fewer than two are rated.
+        // Highest pick score among rated options (a held item needs a clear lead over a new one), ties going to
+        // the better list grade. -1 when fewer than two are rated.
         private static int BestOf(Rating[] ratings)
         {
             int best = -1, rated = 0;
@@ -116,8 +117,9 @@ namespace TierLens
             {
                 if (ratings[i].Shown == Grade.None) continue;
                 rated++;
-                if (best < 0 || ratings[i].Score > ratings[best].Score ||
-                    (ratings[i].Score == ratings[best].Score && ratings[i].Base > ratings[best].Base))
+                float score = Adaptive.PickScore(ratings[i]);
+                float bestScore = best < 0 ? 0f : Adaptive.PickScore(ratings[best]);
+                if (best < 0 || score > bestScore || (score == bestScore && ratings[i].Base > ratings[best].Base))
                     best = i;
             }
             return rated >= 2 ? best : -1;
