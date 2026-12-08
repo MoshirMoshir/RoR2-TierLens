@@ -11,14 +11,15 @@ namespace TierLens
     [HarmonyPatch]
     internal static class Patches
     {
-        private const string LookingGlassMethod = "LookingGlass.ItemStats.ItemStats:GetItemDescription";
+        private const string LookingGlassMethod = "LookingGlass.ItemStatsNameSpace.ItemStats:GetItemDescription";
 
         private static readonly AccessTools.FieldRef<PickupPickerPanel, UIElementAllocator<MPButton>> PickerButtons =
             AccessTools.FieldRefAccess<PickupPickerPanel, UIElementAllocator<MPButton>>("buttonAllocator");
         private static readonly AccessTools.FieldRef<PickupPickerPanel, PickupPickerController.Option[]> PickerOptions =
             AccessTools.FieldRefAccess<PickupPickerPanel, PickupPickerController.Option[]>("pickupOptions");
 
-        // ---- Command / scrapper / void potential menus: badge on every option button.
+        // ---- Command / scrapper / void potential menus: badge on every option button,
+        // and in adaptive mode a star on the option with the highest score.
         [HarmonyPostfix, HarmonyPatch(typeof(PickupPickerPanel), nameof(PickupPickerPanel.SetPickupOptions))]
         private static void PickerOptionsSet(PickupPickerPanel __instance) => Safe(() =>
         {
@@ -28,12 +29,13 @@ namespace TierLens
 
             bool show = Plugin.Enabled.Value && Plugin.ShowInPicker.Value;
             int count = Math.Min(allocator.elements.Count, options.Length);
+            Rating[] ratings = new Rating[count];
             for (int i = 0; i < count; i++)
-            {
-                RectTransform button = (RectTransform)allocator.elements[i].transform;
-                Grade grade = show && options[i].available ? Grades.ForPickup(options[i].pickup.pickupIndex) : Grade.None;
-                GradeBadge.On(button).Show(grade);
-            }
+                ratings[i] = show && options[i].available ? Grades.RatePickup(options[i].pickup.pickupIndex) : Rating.None;
+
+            int best = Plugin.Mode.Value == GradeMode.Adaptive && Plugin.ShowBestPick.Value ? BestOf(ratings) : -1;
+            for (int i = 0; i < count; i++)
+                GradeBadge.On((RectTransform)allocator.elements[i].transform).Show(ratings[i].Shown, i == best);
         });
 
         // ---- Tab inspect on ground items, multishop terminals and printers.
@@ -43,7 +45,7 @@ namespace TierLens
         {
             if (!__instance.InspectVisual) return;
             RectTransform icon = __instance.InspectVisual.rectTransform;
-            Grade grade = Plugin.Enabled.Value && Plugin.ShowInInspect.Value ? GradeOf(__0) : Grade.None;
+            Grade grade = Plugin.Enabled.Value && Plugin.ShowInInspect.Value ? RatingOf(__0).Shown : Grade.None;
             GradeBadge.On(icon).Show(grade);
         });
 
@@ -58,11 +60,11 @@ namespace TierLens
         // ---- Pickup notification popup.
         [HarmonyPostfix, HarmonyPatch(typeof(GenericNotification), nameof(GenericNotification.SetItem))]
         private static void NotificationItem(GenericNotification __instance, ItemDef __0) =>
-            Safe(() => NotificationBadge(__instance, Grades.ForItem(__0)));
+            Safe(() => NotificationBadge(__instance, Grades.RateItem(__0, -1).Shown)); // the new copy is already held
 
         [HarmonyPostfix, HarmonyPatch(typeof(GenericNotification), nameof(GenericNotification.SetEquipment))]
         private static void NotificationEquipment(GenericNotification __instance, EquipmentDef __0) =>
-            Safe(() => NotificationBadge(__instance, Grades.ForEquipment(__0)));
+            Safe(() => NotificationBadge(__instance, Grades.RateEquipment(__0).Shown));
 
         private static void NotificationBadge(GenericNotification notification, Grade grade)
         {
@@ -88,10 +90,13 @@ namespace TierLens
         {
             try
             {
-                if (__result == null || !Plugin.Enabled.Value || !Plugin.ShowInLookingGlass.Value) return;
-                Grade grade = Grades.ForItem(__0);
-                if (grade == Grade.None) return;
-                __result = $"<color=#{GradeStyle.Hex(grade)}>TierLens: <b>{grade}</b></color>\n" + __result;
+                if (__result == null || !Plugin.Enabled.Value || Plugin.ShowInLookingGlass?.Value != true) return;
+                Rating rating = Grades.RateItem(__0);
+                if (rating.Shown == Grade.None) return;
+                string line = $"<color=#{GradeStyle.Hex(rating.Shown)}>TierLens: <b>{rating.Shown}</b></color>";
+                if (rating.Shown != rating.Base)
+                    line += $" <color=#{GradeStyle.Hex(rating.Base)}>(list grade {rating.Base}, you have {rating.Held})</color>";
+                __result = line + "\n" + __result;
             }
             catch (Exception e) { Plugin.Log.LogError(e); }
         }
@@ -100,10 +105,25 @@ namespace TierLens
 
         private static Dictionary<string, PickupIndex> pickupByNameToken;
 
-        private static Grade GradeOf(InspectInfo info)
+        // Highest score among rated options, ties going to the better list grade. -1 when fewer than two are rated.
+        private static int BestOf(Rating[] ratings)
         {
-            if (info == null) return Grade.None;
-            if (info.dynamicInspectPickupIndex.isValid) return Grades.ForPickup(info.dynamicInspectPickupIndex);
+            int best = -1, rated = 0;
+            for (int i = 0; i < ratings.Length; i++)
+            {
+                if (ratings[i].Shown == Grade.None) continue;
+                rated++;
+                if (best < 0 || ratings[i].Score > ratings[best].Score ||
+                    (ratings[i].Score == ratings[best].Score && ratings[i].Base > ratings[best].Base))
+                    best = i;
+            }
+            return rated >= 2 ? best : -1;
+        }
+
+        private static Rating RatingOf(InspectInfo info)
+        {
+            if (info == null) return Rating.None;
+            if (info.dynamicInspectPickupIndex.isValid) return Grades.RatePickup(info.dynamicInspectPickupIndex);
 
             // Fallback: match the title against item and equipment names.
             if (pickupByNameToken == null)
@@ -118,8 +138,8 @@ namespace TierLens
                 }
             }
             return info.TitleToken != null && pickupByNameToken.TryGetValue(info.TitleToken, out PickupIndex index)
-                ? Grades.ForPickup(index)
-                : Grade.None;
+                ? Grades.RatePickup(index)
+                : Rating.None;
         }
 
         // A UI patch must never break the game's own menu.

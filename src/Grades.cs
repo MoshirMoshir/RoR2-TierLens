@@ -43,12 +43,17 @@ namespace TierLens
     }
 
     // One grade file: "[Section]" headers and "Item = Grade" lines. Section and item names ignore case.
+    // The [Stacking] section holds "Item = strong/normal/weak/once/crit" for adaptive mode instead of grades.
     internal sealed class GradeTable
     {
         private readonly Dictionary<string, Dictionary<string, Grade>> sections =
             new Dictionary<string, Dictionary<string, Grade>>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Stacking> stacking = new Dictionary<string, Stacking>(StringComparer.OrdinalIgnoreCase);
 
         public IEnumerable<KeyValuePair<string, Dictionary<string, Grade>>> Sections => sections;
+        public IEnumerable<string> StackingItems => stacking.Keys;
+
+        public bool TryGetStacking(string item, out Stacking kind) => stacking.TryGetValue(item, out kind);
 
         public static GradeTable Parse(IEnumerable<string> lines, string source, ManualLogSource log)
         {
@@ -68,6 +73,14 @@ namespace TierLens
                 }
 
                 int eq = line.IndexOf('=');
+                if (eq > 0 && section.Equals(Grades.StackingSection, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (Adaptive.TryParseStacking(line.Substring(eq + 1), out Stacking kind))
+                        table.stacking[line.Substring(0, eq).Trim()] = kind;
+                    else
+                        log.LogWarning($"{source} line {number}: expected 'ItemName = strong/normal/weak/once/crit', got '{line}'");
+                    continue;
+                }
                 if (eq <= 0 || !GradeStyle.TryParse(line.Substring(eq + 1), out Grade grade))
                 {
                     log.LogWarning($"{source} line {number}: expected 'ItemName = S/A/B/C/D' (or '-' for no grade), got '{line}'");
@@ -91,6 +104,7 @@ namespace TierLens
     internal static class Grades
     {
         public const string GeneralSection = "General";
+        public const string StackingSection = "Stacking";
         private const string DefaultsResource = "TierLens.grades.default.txt";
 
         private static ManualLogSource log;
@@ -173,24 +187,41 @@ namespace TierLens
             return Grade.None;
         }
 
-        public static Grade ForItem(ItemDef def) => def ? Get(def.name, CurrentBodyName()) : Grade.None;
+        public static Stacking StackingOf(string itemName)
+        {
+            if (user.TryGetStacking(itemName, out Stacking kind)) return kind;
+            return defaults.TryGetStacking(itemName, out kind) ? kind : Stacking.Normal;
+        }
 
-        public static Grade ForEquipment(EquipmentDef def) => def ? Get(def.name, CurrentBodyName()) : Grade.None;
+        // The grade to show for an item now. heldOffset -1 is for the pickup popup: the new copy is already counted.
+        public static Rating RateItem(ItemDef def, int heldOffset = 0)
+        {
+            if (!def) return Rating.None;
+            CharacterBody body = CurrentBody();
+            Grade grade = Get(def.name, BodyName(body));
+            if (grade == Grade.None || Plugin.Mode.Value != GradeMode.Adaptive) return Rating.Static(grade);
 
-        public static Grade ForPickup(PickupIndex index)
+            Inventory inventory = LocalUserManager.GetFirstLocalUser()?.cachedMaster?.inventory;
+            int held = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
+            return Adaptive.Rate(grade, StackingOf(def.name), held, body);
+        }
+
+        // Equipment doesn't stack, so it always shows its list grade.
+        public static Rating RateEquipment(EquipmentDef def) =>
+            def ? Rating.Static(Get(def.name, BodyName(CurrentBody()))) : Rating.None;
+
+        public static Rating RatePickup(PickupIndex index)
         {
             PickupDef def = PickupCatalog.GetPickupDef(index);
-            if (def == null) return Grade.None;
-            if (def.itemIndex != ItemIndex.None) return ForItem(ItemCatalog.GetItemDef(def.itemIndex));
-            if (def.equipmentIndex != EquipmentIndex.None) return ForEquipment(EquipmentCatalog.GetEquipmentDef(def.equipmentIndex));
-            return Grade.None;
+            if (def == null) return Rating.None;
+            if (def.itemIndex != ItemIndex.None) return RateItem(ItemCatalog.GetItemDef(def.itemIndex));
+            if (def.equipmentIndex != EquipmentIndex.None) return RateEquipment(EquipmentCatalog.GetEquipmentDef(def.equipmentIndex));
+            return Rating.None;
         }
 
-        public static string CurrentBodyName()
-        {
-            CharacterBody body = LocalUserManager.GetFirstLocalUser()?.cachedBody;
-            return body ? BodyCatalog.GetBodyName(body.bodyIndex) : null;
-        }
+        private static CharacterBody CurrentBody() => LocalUserManager.GetFirstLocalUser()?.cachedBody;
+
+        private static string BodyName(CharacterBody body) => body ? BodyCatalog.GetBodyName(body.bodyIndex) : null;
 
         // Logs typos in item names once the item catalogs are loaded.
         public static void ValidateNames()
@@ -211,6 +242,9 @@ namespace TierLens
                     if (ItemCatalog.FindItemIndex(item) == ItemIndex.None && EquipmentCatalog.FindEquipmentIndex(item) == EquipmentIndex.None)
                         log.LogWarning($"{source}: unknown item or equipment '{item}' in [{section.Key}]");
             }
+            foreach (string item in table.StackingItems)
+                if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
+                    log.LogWarning($"{source}: unknown item '{item}' in [{StackingSection}]");
         }
 
         private const string UserTemplate =
@@ -224,12 +258,19 @@ namespace TierLens
 # applies only to that survivor, and only while 'Per-survivor lists' is on in the settings.
 # Order of lookup: your survivor section, built-in survivor section, your [General], built-in [General].
 #
+# Adaptive mode lowers a grade for every copy you already hold. [Stacking] sets how fast, per item:
+#   strong = keeps its value, normal = default, weak = diminishing returns, once = only the first copy counts,
+#   crit = normal until you reach 100% crit chance.
+#
 # Examples (remove the # to use them):
 # [General]
 # Syringe = A
 #
 # [CommandoBody]
 # Crowbar = S
+#
+# [Stacking]
+# Feather = once
 
 [General]
 ";

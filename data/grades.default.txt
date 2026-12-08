@@ -6,6 +6,9 @@
 #
 # Format:   ItemName = S, A, B, C or D   (internal names; '-' means no grade)
 # [General] applies to every survivor. [CommandoBody] etc. override it when 'Per-survivor lists' is on.
+# [Stacking] (at the end) sets how fast adaptive mode lowers a grade for each copy you hold:
+#   strong = keeps its value, weak = diminishing returns, once = only the first copy counts,
+#   crit = normal until 100% crit chance. Items not listed are normal.
 
 [General]
 # Main reference: EchoTM's 2026 item rankings (rank order cut into tiers), adjusted with other tier lists.
@@ -408,3 +411,36 @@ BarrierOnKill = B
 ShieldBooster = B
 Medkit = B
 ShieldOnly = D
+
+[Stacking]
+# Linear damage scaling that keeps paying off per copy.
+Syringe = strong
+Missile = strong
+ShinyPearl = strong
+Pearl = strong
+CritDamage = strong
+# Hyperbolic chances, duration or radius only, or capped: the first copies matter most.
+Bear = weak
+ExecuteLowHealthElite = weak
+StunChanceOnHit = weak
+SlowOnHit = weak
+ArmorPlate = weak
+OutOfCombatArmor = weak
+Infusion = weak
+AlienHead = weak
+Behemoth = weak
+MoreMissile = weak
+DeathMark = weak
+Talisman = weak
+ImmuneToDebuff = weak
+FallBoots = weak
+TPHealingNova = weak
+Squid = weak
+Phasing = weak
+BearVoid = weak
+HealingPotion = weak
+Feather = weak
+Clover = weak
+SprintOutOfCombat = weak
+# Crit chance over 100% does nothing.
+CritGlasses = crit

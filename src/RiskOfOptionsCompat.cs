@@ -19,16 +19,22 @@ namespace TierLens
                 "Letter grades (S to D) for items in the Command menu, the inspect panel, pickup popups and LookingGlass tooltips. " +
                 "Edit your own grades in BepInEx/config/TierLens/grades.txt.", Plugin.Guid, Plugin.Name);
 
+            AddCheckBox(Plugin.Enabled);
+            ModSettingsManager.AddOption(new ChoiceOption(Plugin.Mode), Plugin.Guid, Plugin.Name);
             foreach (ConfigEntry<bool> entry in new[]
             {
-                Plugin.Enabled, Plugin.PerSurvivor, Plugin.ShowLetter, Plugin.ShowBorder,
-                Plugin.ShowInPicker, Plugin.ShowInInspect, Plugin.ShowOnPickup, Plugin.ShowInLookingGlass,
+                Plugin.PerSurvivor, Plugin.ShowLetter, Plugin.ShowBorder, Plugin.HighVisibility, Plugin.ShowBestPick,
+                Plugin.ShowInPicker, Plugin.ShowInInspect, Plugin.ShowOnPickup,
+                Plugin.ShowInLookingGlass, // only bound when LookingGlass is installed
             })
-                ModSettingsManager.AddOption(new CheckBoxOption(entry), Plugin.Guid, Plugin.Name);
+                if (entry != null) AddCheckBox(entry);
 
             Sprite icon = LoadIcon();
             if (icon) ModSettingsManager.SetModIcon(icon, Plugin.Guid, Plugin.Name);
         }
+
+        private static void AddCheckBox(ConfigEntry<bool> entry) =>
+            ModSettingsManager.AddOption(new CheckBoxOption(entry), Plugin.Guid, Plugin.Name);
 
         // icon.png is embedded in the DLL by build.ps1, so it works however the mod is installed.
         private static Sprite LoadIcon()
