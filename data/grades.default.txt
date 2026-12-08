@@ -420,7 +420,7 @@ ShieldOnly = D
 # Only the first role an item gives is scored; the others count toward what you hold.
 
 # ---- Hard caps. Chance items stop at 100% (chance is multiplied by the attack's proc coefficient, so
-# low-proc attacks see the cap later). Crit counts permanent sources only, the way CharacterBody adds them:
+# low-proc attacks see the cap later: see the survivor rules at the end). Crit counts permanent sources only, the way CharacterBody adds them:
 # temporary crit (Hiker's Boots, Growth Nectar, buffs) never counts.
 CritGlasses = crit 10
 ShinyPearl = allstats, crit 10, speed 10
@@ -446,6 +446,8 @@ JumpBoost = speed 10
 AttackSpeedAndMoveSpeed = attackspeed, speed 7
 Feather = jumps
 RechargeableJump = jumps 2
+# Charges refill one at a time; past about five you rarely empty them between refills.
+SecondarySkillMagazine = secondarycharges
 
 # ---- Defense. Block chance and armor raise effective health linearly, but past a point the run
 # rarely dies to what they stop; these drop late rather than early.
@@ -565,6 +567,8 @@ TitanGoldDuringTP = 0.7
 WispOnKill = 0.35
 ShockDamageAura = 0.5
 # ---- Lunar
+# Beads of Fealty: one copy takes you to the Twisted Scavenger; more do nothing.
+LunarTrinket = 0
 AutoCastEquipment = 0.3
 LunarPrimaryReplacement = 0.8
 LunarSecondaryReplacement = 0.3
@@ -582,6 +586,20 @@ CausticPheromones = 0.5
 SprintDamage = 0.4
 VileCenser = 0.5
 
+[Stacking]
+# Best pick only. Copies of one item add to each other, while different items multiply (Crowbar x Watch x
+# Focus Crystal), so the next copy of an item counts 1 / (1 + step x copies held), where step is what one
+# copy adds relative to having none. Unlisted items use 0.15 (Syringe's +15%).
+# ---- Separate damage multipliers, linear per copy
+Crowbar = 0.75
+FragileDamageBonus = 0.2
+NearbyDamageBonus = 0.2
+BossDamageBonus = 0.2
+# ---- Multiply per copy: the next copy is worth as much as the first
+# Shaped Glass doubles damage again with each copy; each Alien Head makes skills 1.33x as frequent.
+LunarDagger = 0
+AlienHead = 0
+
 [Rules]
 # Roles not listed here never drop (attack speed, damage, procs, health...).
 # Lacking a role never raises an item: nothing steers you toward stats you don't need.
@@ -592,7 +610,9 @@ sticky = cap 100
 convergence = cap 3
 speed = enough 100
 jumps = enough 3
-block = enough 6
+# Tougher Times: 1 - 1/(1 + 0.15n), about 60% at 10. Effective health keeps rising linearly, so it drops late.
+block = enough 10
+secondarycharges = enough 5
 armor = enough 150
 stun = enough 4
 root = enough 4
@@ -625,3 +645,19 @@ debuff = full 4, distinct, base 1
 [Rules:TreebotBody]
 # Weaken and Entangle.
 debuff = full 4, distinct, base 2
+# DIRECTIVE: Inject has proc coefficient 0.5, so chance items need twice the chance to reach 100% on it.
+bleed = cap 200, full 60
+sticky = cap 200
+collapse = cap 200
+
+[Rules:ToolbotBody]
+# Auto-Nailgun has proc coefficient 0.6.
+bleed = cap 167, full 50
+sticky = cap 167
+collapse = cap 167
+
+[Rules:CaptainBody]
+# Vulcan Shotgun pellets have proc coefficient 0.75.
+bleed = cap 133, full 40
+sticky = cap 133
+collapse = cap 133

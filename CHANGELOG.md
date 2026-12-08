@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Best pick uses each item's own stacking size (`[Stacking]`): copies add while different items multiply, so a second Crowbar (+75% on +75%) counts 57% of the first, a second Watch 83%, and Shaped Glass and Alien Head (which multiply per copy) never lose value.
+- Chance caps follow the survivor's main attack proc coefficient: Tri-Tip, Stickybomb and Needletick cap at 167 for MUL-T, 200 for REX and 133 for Captain.
+- Tougher Times holds its grade up to 10 copies (about 60% block). Backup Magazine drops past 5. Extra Beads of Fealty do nothing.
 ## 0.3.0
 
 - Adaptive roles and caps rebuilt from every item's real stacking formula rather than its description: bleed and collapse chance caps, Focused Convergence's 3-stack limit, movement speed in percent, cooldowns in Alien Head equivalents, Death Mark's 4-debuff threshold. Hyperbolic items such as Old Guillotine no longer drop just for the label.

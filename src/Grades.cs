@@ -50,6 +50,7 @@ namespace TierLens
             new Dictionary<string, Dictionary<string, Grade>>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ItemRoles> roles = new Dictionary<string, ItemRoles>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, float> copies = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, float> steps = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         // Position of each [General] line: the built-in list is in rank order within each tier.
         private readonly Dictionary<string, int> order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         // Keyed by body name; "" is the general [Rules] section.
@@ -59,8 +60,10 @@ namespace TierLens
         public IEnumerable<KeyValuePair<string, Dictionary<string, Grade>>> Sections => sections;
         public IEnumerable<string> RoleItems => roles.Keys;
         public IEnumerable<string> CopyItems => copies.Keys;
+        public IEnumerable<string> StackingItems => steps.Keys;
 
         public bool TryGetCopyValue(string item, out float value) => copies.TryGetValue(item, out value);
+        public bool TryGetStackStep(string item, out float value) => steps.TryGetValue(item, out value);
 
         public int RankOf(string item) => order.TryGetValue(item, out int rank) ? rank : int.MaxValue;
         public IEnumerable<string> RuleSurvivors => rules.Keys;
@@ -110,6 +113,15 @@ namespace TierLens
                         log.LogWarning($"{source} line {number}: expected 'ItemName = 0.5' (value of each extra copy, 0 to 2), got '{line}'");
                     continue;
                 }
+                if (section.Equals(Grades.StackingSection, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (key != null && float.TryParse(value.Trim(), System.Globalization.NumberStyles.Float,
+                        System.Globalization.CultureInfo.InvariantCulture, out float step) && step >= 0f && step <= 10f)
+                        table.steps[key] = step;
+                    else
+                        log.LogWarning($"{source} line {number}: expected 'ItemName = 0.75' (what one copy adds, 0 to 10), got '{line}'");
+                    continue;
+                }
                 if (Grades.IsRulesSection(section, out string body))
                 {
                     if (key != null && Adaptive.TryParseRule(value, out RoleRule rule))
@@ -149,6 +161,7 @@ namespace TierLens
         public const string GeneralSection = "General";
         public const string RolesSection = "Roles";
         public const string CopiesSection = "Copies";
+        public const string StackingSection = "Stacking";
         private const string RulesSection = "Rules";
         private const string DefaultsResource = "TierLens.grades.default.txt";
 
@@ -249,6 +262,12 @@ namespace TierLens
             return defaults.TryGetCopyValue(itemName, out value) ? value : 1f;
         }
 
+        private static float StackStepOf(string itemName)
+        {
+            if (user.TryGetStackStep(itemName, out float value)) return value;
+            return defaults.TryGetStackStep(itemName, out value) ? value : Adaptive.DefaultStackStep;
+        }
+
         private static ItemRoles RolesOf(string itemName)
         {
             if (user.TryGetRoles(itemName, out ItemRoles roles)) return roles;
@@ -280,7 +299,8 @@ namespace TierLens
             Inventory inventory = LocalUserManager.GetFirstLocalUser()?.cachedMaster?.inventory;
             int heldThis = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
             Holdings held = HoldingsOf(inventory, body, heldOffset < 0 ? def.itemIndex : ItemIndex.None);
-            Rating rating = Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis, CopyValueOf(def.name));
+            Rating rating = Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis, CopyValueOf(def.name),
+                StackStepOf(def.name));
             // Items a survivor's own list raises above the general list are that survivor's key items: first on ties.
             rating.Rank = grade > Get(def.name, null) ? -1 : defaults.RankOf(def.name);
             return rating;
@@ -351,6 +371,9 @@ namespace TierLens
             foreach (string item in table.CopyItems)
                 if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
                     log.LogWarning($"{source}: unknown item '{item}' in [{CopiesSection}]");
+            foreach (string item in table.StackingItems)
+                if (ItemCatalog.FindItemIndex(item) == ItemIndex.None)
+                    log.LogWarning($"{source}: unknown item '{item}' in [{StackingSection}]");
             foreach (string body in table.RuleSurvivors)
                 if (body.Length > 0 && BodyCatalog.FindBodyIndex(body) == BodyIndex.None)
                     log.LogWarning($"{source}: unknown survivor section [{RulesSection}:{body}]");
@@ -378,6 +401,9 @@ namespace TierLens
 #   [Rules:RailgunnerBody] overrides a rule for one survivor.
 #   [Copies] what each copy after the first adds, relative to the first:   ItemName = 0.35
 #            1 (the default) for items that scale linearly; Ukulele's extra copies only add targets, so 0.35.
+#   [Stacking] what one copy adds relative to having none, for the best pick only:   ItemName = 0.75
+#            Copies add to each other but different items multiply, so the next copy of an item worth 'step'
+#            counts 1 / (1 + step x copies held). Default 0.15; 0 for items that multiply per copy (Shaped Glass).
 # The built-in roles and rules are at the end of grades.default.txt. Roles not listed in [Rules] never drop.
 #
 # Examples (remove the # to use them):

@@ -25,6 +25,7 @@ static class SelfCheck
             "CritDamage = critdamage, scales crit", "Feather = jumps", "Ring = crit 5 once",
             "DeathMark = debuffboost, scales debuff", "Hoof = speed 14", "Bad = crit ten", "Bad3 = debuff:",
             "[Copies]", "ChainLightning = 0.35", "Bad2 = lots",
+            "[Stacking]", "Crowbar = 0.75", "LunarDagger = 0", "Bad4 = -1",
             "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "speed = enough 100", "debuff = full 3, distinct", "bogus = maybe",
             "[Rules:RailgunnerBody]", "crit = uncapped, base 100",
         };
@@ -43,6 +44,9 @@ static class SelfCheck
         Found("roles Bad3 (empty kind)", Roles("Bad3") != null, false);
         Found("copies ChainLightning", CopyValue("ChainLightning") == 0.35f, true);
         Found("copies Bad2 (not a number)", CopyValue("Bad2") != 1f, false);
+        Found("stacking Crowbar", StackStep("Crowbar") == 0.75f, true);
+        Found("stacking LunarDagger", StackStep("LunarDagger") == 0f, true);
+        Found("stacking Bad4 (negative)", StackStep("Bad4") != 0.15f, false);
         Found("rule crit", Rule("", "crit") != null, true);
         Found("rule bogus", Rule("", "bogus") != null, false);
         Found("rule RailgunnerBody crit", Rule("RailgunnerBody", "crit") != null, true);
@@ -70,13 +74,11 @@ static class SelfCheck
         Rate("Ring", "S", "", 1, "D", "crit", 6f, 1);                  // only effect is once and already held
         Rate("DeathMark", "A", "", 0, "B", "debuff", 9f, 1);           // one debuff type (3 copies): 0.73: 2.9
         Rate("DeathMark", "A", "", 0, "S", "debuff", 3f, 3);           // three types: 1.4: 5.6
-        // A held item needs a 10% lead over a new one to be the best pick.
-        Type ratingType = asm.GetType("TierLens.Rating");
-        object held = Activator.CreateInstance(ratingType);
-        ratingType.GetField("Score").SetValue(held, 5f);
-        ratingType.GetField("Held").SetValue(held, 1);
-        float pick = (float)asm.GetType("TierLens.Adaptive").GetMethod("PickScore").Invoke(null, new object[] { held });
-        Report(Math.Abs(pick - 5f / 1.15f) < 0.001f, string.Format("pick score of a held S item -> {0:0.00}", pick));
+        // Best pick: the next copy counts 1 / (1 + step x held).
+        Pick("Syringe", 1, 5f / 1.15f);   // default step 0.15
+        Pick("Crowbar", 1, 5f / 1.75f);   // +75% on +75%
+        Pick("Crowbar", 2, 5f / 2.5f);
+        Pick("LunarDagger", 5, 5f);       // doubles again with every copy
         object holdings = Activator.CreateInstance(asm.GetType("TierLens.Holdings"));
         MethodInfo addKind = holdings.GetType().GetMethod("Add");
         addKind.Invoke(holdings, new object[] { "debuff", 1f, "burn" });
@@ -111,6 +113,23 @@ static class SelfCheck
         return (bool)tableType.GetMethod("TryGetCopyValue").Invoke(table, args) ? (float)args[1] : 1f;
     }
 
+    static float StackStep(string item)
+    {
+        object[] args = { item, null };
+        return (bool)tableType.GetMethod("TryGetStackStep").Invoke(table, args) ? (float)args[1] : 0.15f;
+    }
+
+    static void Pick(string item, int heldThis, float want)
+    {
+        Type ratingType = asm.GetType("TierLens.Rating");
+        object rating = Activator.CreateInstance(ratingType);
+        ratingType.GetField("Score").SetValue(rating, 5f);
+        ratingType.GetField("Held").SetValue(rating, heldThis);
+        ratingType.GetField("Step").SetValue(rating, StackStep(item));
+        float pick = (float)asm.GetType("TierLens.Adaptive").GetMethod("PickScore").Invoke(null, new object[] { rating });
+        Report(Math.Abs(pick - want) < 0.001f, string.Format("pick score of S {0} held {1} -> {2:0.00}", item, heldThis, pick));
+    }
+
     static object Rule(string body, string role)
     {
         object[] args = { body, role, null };
@@ -140,7 +159,8 @@ static class SelfCheck
             add.Invoke(held, new object[] { role, amount / Math.Max(1, distinctItems), distinctItems > 0 ? "kind" + i : null });
 
         object g = Enum.Parse(asm.GetType("TierLens.Grade"), grade);
-        object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis, CopyValue(item) });
+        object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis, CopyValue(item),
+            StackStep(item) });
         Type ratingType = rating.GetType();
         object shown = ratingType.GetField("Shown").GetValue(rating);
         object score = ratingType.GetField("Score").GetValue(rating);

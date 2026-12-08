@@ -73,6 +73,7 @@ namespace TierLens
         public string Reason; // the biggest adaptive effect, for tooltips; null when there is none
         public int Held;      // copies already held (adaptive mode only)
         public int Rank;      // place in the built-in rank order; breaks ties in the best pick (lower is better)
+        public float Step;    // what one copy adds relative to having none of it ([Stacking]); see Adaptive.PickScore
 
         public static readonly Rating None = new Rating { Base = Grade.None, Shown = Grade.None, Score = -1f };
 
@@ -92,12 +93,13 @@ namespace TierLens
         private const float ScalesMin = 0.4f, ScalesRange = 1.0f;
         private const float AlreadyHave = 0.2f; // an item whose only effect you already have
 
-        // Score for choosing the best option of a menu. Most items add a fixed amount to a stat per copy, so each
-        // copy you hold shrinks what the next one adds relative to what you have (the 5th Syringe adds +15% attack
-        // speed to +60%), while a new item multiplies with everything. The shown grade doesn't include this:
-        // only the choice between stacking and something new does.
-        private const float StackDilution = 0.15f;
-        public static float PickScore(Rating rating) => rating.Score / (1f + StackDilution * rating.Held);
+        // Score for choosing the best option of a menu. Copies of one item add to each other, while different
+        // items multiply (Crowbar x Watch x Focus Crystal), so each copy you hold shrinks what the next one adds
+        // relative to what you have: with n copies of an item worth 'step' each (Crowbar +75% = 0.75), the next adds
+        // step / (1 + step * n), i.e. 1 / (1 + step * n) of what the first did. A new item multiplies with everything.
+        // The shown grade doesn't include this: only the choice between stacking and something new does.
+        public const float DefaultStackStep = 0.15f; // a typical +15% item (Syringe)
+        public static float PickScore(Rating rating) => rating.Score / (1f + rating.Step * rating.Held);
 
         // S = 5 ... D = 1.
         public static float Value(Grade grade) => grade == Grade.None ? -1f : (int)grade + 1;
@@ -106,10 +108,10 @@ namespace TierLens
             score >= 4.5f ? Grade.S : score >= 3.5f ? Grade.A : score >= 2.5f ? Grade.B : score >= 1.5f ? Grade.C : Grade.D;
 
         // heldThis: copies of this item you already hold. copyValue: what each copy after the first adds,
-        // relative to the first ([Copies]; 1 for items that scale linearly). Kept free of game types so
+        // relative to the first ([Copies]; 1 for items that scale linearly). stackStep: see PickScore. Kept free of game types so
         // tools/SelfCheck.cs can test it.
         public static Rating Rate(Grade baseGrade, ItemRoles roles, Func<string, RoleRule> ruleOf, Holdings held, int heldThis,
-            float copyValue = 1f)
+            float copyValue = 1f, float stackStep = DefaultStackStep)
         {
             float value = Value(baseGrade);
             if (baseGrade == Grade.None) return Rating.Static(baseGrade);
@@ -174,7 +176,15 @@ namespace TierLens
             float score = value * factor;
             if (!scales) score = Math.Min(score, value + 1f); // mild synergy lifts an item one grade at most
             Grade shown = FromScore(score);
-            return new Rating { Base = baseGrade, Shown = shown, Score = score, Reason = shown == baseGrade ? null : reason, Held = heldThis };
+            return new Rating
+            {
+                Base = baseGrade,
+                Shown = shown,
+                Score = score,
+                Reason = shown == baseGrade ? null : reason,
+                Held = heldThis,
+                Step = stackStep
+            };
         }
 
         private static void Track(float f, string why, ref float strongest, ref string reason)

@@ -1,6 +1,6 @@
 {
     "name": "TierLens",
-    "version_number": "0.3.0",
+    "version_number": "0.4.0",
     "website_url": "https://github.com/MoshirMoshir/RoR2-TierLens",
     "description": "Client-side S to D item grades in the Command menu, Tab inspect, pickup popups and LookingGlass tooltips. Adapts to what you hold, with per-survivor lists you can edit.",
     "dependencies": [
