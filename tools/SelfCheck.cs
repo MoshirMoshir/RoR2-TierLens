@@ -23,8 +23,8 @@ static class SelfCheck
             "# comment", "Syringe = S", "bear=a", "[CommandoBody]", "Crowbar = s", "Mushroom = -", "Broken line", "Hoof = Z",
             "[Roles]", "CritGlasses = crit 10", "AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit",
             "CritDamage = critdamage, scales crit", "Feather = jumps", "Ring = crit 5 once",
-            "DeathMark = debuffboost, scales debuff", "Bad = crit ten",
-            "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "debuff = full 3, distinct", "bogus = maybe",
+            "DeathMark = debuffboost, scales debuff", "Hoof = speed 14", "Bad = crit ten",
+            "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "speed = enough 100", "debuff = full 3, distinct", "bogus = maybe",
             "[Rules:RailgunnerBody]", "crit = uncapped, base 100",
         };
         table = tableType.GetMethod("Parse").Invoke(null, new object[] { lines, "test", log });
@@ -52,6 +52,8 @@ static class SelfCheck
         Rate("Feather", "S", "", 2, "S", "jumps", 2f, 2);              // under 'enough'
         Rate("Feather", "S", "", 3, "A", "jumps", 3f, 3);              // 3/4: 3.75
         Rate("Feather", "S", "", 6, "C", "jumps", 6f, 6);              // 3/7: 2.14
+        Rate("Hoof", "S", "", 6, "S", "speed", 90f, 6);                // 100/104 still wanted: 4.8
+        Rate("Hoof", "S", "", 9, "C", "speed", 200f, 9);               // 100/214: 2.3
         Rate("CritDamage", "A", "", 0, "C", "crit", 1f, 0);            // scales, no crit: 0.425: 1.7
         Rate("CritDamage", "A", "", 0, "S", "crit", 41f, 4);           // scales, full crit: 1.4: 5.6
         Rate("CritDamage", "A", "RailgunnerBody", 0, "S", "crit", 1f, 0); // base 100 crit

@@ -122,9 +122,11 @@ namespace TierLens
                 }
                 else if (rule.Limit == RoleLimit.Enough)
                 {
+                    // Full value while you'd stay within 'enough'; past it, the share of the total that is still wanted.
                     float count = rule.Distinct ? held.Items(give.Role) + rule.Base : have;
-                    if (count >= rule.Value) f = rule.Value / (count + 1f);
-                    why = string.Format(CultureInfo.InvariantCulture, "{0:0} {1} items held", count, give.Role);
+                    float after = count + (rule.Distinct ? 1f : gain);
+                    if (after > rule.Value) f = rule.Value / after;
+                    why = string.Format(CultureInfo.InvariantCulture, "{0} {1:0}, {2:0} is plenty", give.Role, count, rule.Value);
                 }
                 factor *= f;
                 Track(f, why, ref strongest, ref reason);

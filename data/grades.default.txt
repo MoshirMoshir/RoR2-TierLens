@@ -411,80 +411,128 @@ Medkit = B
 ShieldOnly = D
 
 [Roles]
-# Adaptive mode. An item not listed here keeps its list grade however many you hold (Syringe, Crowbar...).
+# Adaptive mode. Stacking formulas: riskofrain2.wiki.gg Module:Items/Data, checked against the game's code
+# where they matter (crit sources, Death Mark, Focused Convergence). An item not listed here keeps its list
+# grade however many you hold: linear damage, attack speed and proc items (Syringe, Crowbar, AtG...), and
+# hyperbolic or exponential items whose effective value still grows steadily, e.g. Old Guillotine
+# (execute threshold 1-1/(1+0.13n) means elites take 1+0.13n times damage) and Alien Head (each copy
+# makes skills 1.33x as frequent).
 # Only the first role an item gives is scored; the others count toward what you hold.
-# ---- Crit chance. Permanent sources only, as the game's stat code adds them: temporary crit
-# (Hiker's Boots, buffs) never counts toward the cap.
+
+# ---- Hard caps. Chance items stop at 100% (chance is multiplied by the attack's proc coefficient, so
+# low-proc attacks see the cap later). Crit counts permanent sources only, the way CharacterBody adds them:
+# temporary crit (Hiker's Boots, Growth Nectar, buffs) never counts.
 CritGlasses = crit 10
-ShinyPearl = allstats, crit 10
+ShinyPearl = allstats, crit 10, speed 10
 AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit
 HealOnCrit = sustain, crit 5 once, wants crit
 BleedOnHitAndExplode = debuff, crit 5 once, wants crit
 CritDamage = critdamage, scales crit
-# ---- Movement
-Hoof = speed
-SprintBonus = speed
-SpeedBoostPickup = speed
-SprintOutOfCombat = speed
-MoveSpeedOnKill = speed
-JumpBoost = speed
-AttackSpeedAndMoveSpeed = attackspeed, speed
+BleedOnHit = bleed 10, debuff
+SanguineChalice = sustain, bleed 10 once, wants bleed
+TriggerEnemyDebuffs = debuffboost, bleed 10 once, wants debuff
+BleedOnHitVoid = collapse 10, debuff
+StickyBomb = sticky 5
+# Focused Convergence does nothing past 3 stacks (team-wide).
+FocusConvergence = convergence
+
+# ---- Movement speed, in percent (conditional and temporary speed counted at part value)
+Hoof = speed 14
+SprintBonus = speed 20
+SprintOutOfCombat = speed 20
+MoveSpeedOnKill = speed 15
+SpeedBoostPickup = speed 10
+JumpBoost = speed 10
+AttackSpeedAndMoveSpeed = attackspeed, speed 7
 Feather = jumps
-RechargeableJump = jumps
-# ---- Chance items with diminishing (hyperbolic) stacking, and armor
+RechargeableJump = jumps 2
+
+# ---- Defense. Block chance and armor raise effective health linearly, but past a point the run
+# rarely dies to what they stop; these drop late rather than early.
 Bear = block
 BearVoid = block
-ExecuteLowHealthElite = execute
+OutOfCombatArmor = armor 100
+SprintArmor = armor 30
 StunChanceOnHit = stun
-ArmorPlate = armor
-OutOfCombatArmor = armor
-SprintArmor = armor
+SlowOnHitVoid = root, debuff
+
 # ---- Healing, and items that multiply it
 Seed = sustain
 HealWhileSafe = sustain
 Medkit = sustain
+Tooth = sustain
 Mushroom = sustain
 MushroomVoid = sustain
 Plant = sustain
 TPHealingNova = sustain
 Knurl = sustain
+SiphonOnLowHealth = sustain
+ParentEgg = sustain
+GhostBlades = sustain
 IncreaseHealing = healboost, scales sustain
 RepeatHeal = healboost, wants sustain
 NovaOnHeal = healdamage, scales sustain
 BarrierOnOverHeal = barrier, wants sustain
 BarrierOnKill = barrier
-# ---- Cooldowns
+BarrierOnCooldown = barrier
+
+# ---- Cooldowns, in Alien Head equivalents (x0.75 per copy). Light Flux halves cooldowns (= 2.4 heads),
+# Purity takes 2 s off (about 1.5 heads on a typical skill). Skills bottom out at 0.5 s.
 AlienHead = cooldown
-LunarBadLuck = cooldown
-# ---- Burn and debuffs (Ignition Tank needs burns; Death Mark and Noxious Thorn need debuff types)
+HalfAttackSpeedHalfCooldowns = cooldown 2.4
+LunarBadLuck = cooldown 1.5
+
+# ---- Items whose first copy is most of their value
+LowerPricedChests = salestar
+Bandolier = ammo
+MoreMissile = icbm, scales missile
+Behemoth = behemoth
+GhostOnKill = mask
+AutoCastEquipment = gesture
+
+# ---- Sources other items feed on
+Missile = missile
+MissileVoid = missile
 IgniteOnKill = burn, debuff
 FireRing = burn, debuff
 StrengthenBurn = burnboost, scales burn
-BleedOnHit = debuff
-BleedOnHitVoid = debuff
 SlowOnHit = debuff
-SlowOnHitVoid = debuff
 IceRing = debuff
 PermanentDebuffOnHit = debuff
 ArmorReductionOnHit = debuff
 DeathMark = debuffboost, scales debuff
-TriggerEnemyDebuffs = debuffboost, wants debuff
 
 [Rules]
 # Roles not listed here never drop (attack speed, damage, procs, health...).
 # Lacking a role never raises an item: nothing steers you toward stats you don't need.
 crit = cap 100, full 40
-speed = enough 8
+bleed = cap 100, full 30
+collapse = cap 100
+sticky = cap 100
+convergence = cap 3
+speed = enough 100
 jumps = enough 3
-block = enough 4
-execute = enough 3
+block = enough 6
+armor = enough 150
 stun = enough 4
-armor = enough 6
+root = enough 4
 sustain = enough 4
 barrier = enough 3
-cooldown = enough 3
+cooldown = enough 9
+# Sale Star: extra copies only add a hyperbolic 5% chance. Bandolier: drop chance 1-1/(n+1)^0.33
+# (21%, 31%, 37%...). Pocket I.C.B.M.: the first copy triples missiles, more add 50% missile damage.
+# Brilliant Behemoth, Happiest Mask: more copies only add radius or ghost duration.
+# Gesture of the Drowned: cooldown reduction 50%, then 15% per copy.
+salestar = enough 1
+ammo = enough 2
+icbm = enough 1
+behemoth = enough 2
+mask = enough 1
+gesture = enough 1
 burn = full 2
-debuff = full 3, distinct
+missile = full 2
+# Death Mark needs 4 different debuffs or damage-over-time effects on the target.
+debuff = full 4, distinct
 
 [Rules:RailgunnerBody]
 # Her passive turns crit chance into weak-point crit damage, so crit never caps and always feeds crit items.
@@ -493,7 +541,16 @@ crit = uncapped, base 100
 [Rules:MageBody]
 # Flamethrower ignites.
 burn = full 2, base 1
+debuff = full 4, distinct, base 1
 
 [Rules:CrocoBody]
-# Poison counts as a debuff type.
-debuff = full 3, distinct, base 1
+# Poison.
+debuff = full 4, distinct, base 1
+
+[Rules:Bandit2Body]
+# Hemorrhage.
+debuff = full 4, distinct, base 1
+
+[Rules:TreebotBody]
+# Weaken and Entangle.
+debuff = full 4, distinct, base 2
