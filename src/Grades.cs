@@ -50,6 +50,8 @@ namespace TierLens
             new Dictionary<string, Dictionary<string, Grade>>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ItemRoles> roles = new Dictionary<string, ItemRoles>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, float> copies = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        // Position of each [General] line: the built-in list is in rank order within each tier.
+        private readonly Dictionary<string, int> order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         // Keyed by body name; "" is the general [Rules] section.
         private readonly Dictionary<string, Dictionary<string, RoleRule>> rules =
             new Dictionary<string, Dictionary<string, RoleRule>>(StringComparer.OrdinalIgnoreCase);
@@ -59,6 +61,8 @@ namespace TierLens
         public IEnumerable<string> CopyItems => copies.Keys;
 
         public bool TryGetCopyValue(string item, out float value) => copies.TryGetValue(item, out value);
+
+        public int RankOf(string item) => order.TryGetValue(item, out int rank) ? rank : int.MaxValue;
         public IEnumerable<string> RuleSurvivors => rules.Keys;
 
         public bool TryGetRoles(string item, out ItemRoles found) => roles.TryGetValue(item, out found);
@@ -125,7 +129,9 @@ namespace TierLens
                 }
                 if (!table.sections.TryGetValue(section, out Dictionary<string, Grade> items))
                     table.sections[section] = items = new Dictionary<string, Grade>(StringComparer.OrdinalIgnoreCase);
-                items[line.Substring(0, eq).Trim()] = grade;
+                items[key] = grade;
+                if (section.Equals(Grades.GeneralSection, StringComparison.OrdinalIgnoreCase) && !table.order.ContainsKey(key))
+                    table.order[key] = table.order.Count;
             }
             return table;
         }
@@ -274,7 +280,10 @@ namespace TierLens
             Inventory inventory = LocalUserManager.GetFirstLocalUser()?.cachedMaster?.inventory;
             int heldThis = inventory ? Math.Max(0, inventory.GetItemCountPermanent(def.itemIndex) + heldOffset) : 0;
             Holdings held = HoldingsOf(inventory, body, heldOffset < 0 ? def.itemIndex : ItemIndex.None);
-            return Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis, CopyValueOf(def.name));
+            Rating rating = Adaptive.Rate(grade, RolesOf(def.name), role => RuleOf(role, bodyName), held, heldThis, CopyValueOf(def.name));
+            // Items a survivor's own list raises above the general list are that survivor's key items: first on ties.
+            rating.Rank = grade > Get(def.name, null) ? -1 : defaults.RankOf(def.name);
+            return rating;
         }
 
         // Sums the roles of every item you hold. Only permanent items count, so temporary items and buffs
@@ -282,7 +291,7 @@ namespace TierLens
         private static Holdings HoldingsOf(Inventory inventory, CharacterBody body, ItemIndex lessOne)
         {
             Holdings held = new Holdings();
-            if (body) held.Add("crit", body.baseCrit + body.levelCrit * Math.Max(0f, body.level - 1f), false);
+            if (body) held.Add("crit", body.baseCrit + body.levelCrit * Math.Max(0f, body.level - 1f), null);
             if (!inventory) return held;
 
             HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -295,7 +304,7 @@ namespace TierLens
                     int count = inventory.GetItemCountPermanent(index) - (index == lessOne ? 1 : 0);
                     if (count <= 0) continue;
                     foreach (RoleGive give in RolesOf(name).Gives)
-                        held.Add(give.Role, give.Once ? give.Amount : give.Amount * count, true);
+                        held.Add(give.Role, give.Once ? give.Amount : give.Amount * count, give.Kind ?? name);
                 }
             return held;
         }
@@ -359,7 +368,8 @@ namespace TierLens
 # Order of lookup: your survivor section, built-in survivor section, your [General], built-in [General].
 #
 # Adaptive mode changes a grade only when what you hold changes what the item adds:
-#   [Roles]  what an item gives and needs:   ItemName = role [amount] [once], wants role, scales role
+#   [Roles]  what an item gives and needs:   ItemName = role[:kind] [amount] [once], wants role, scales role
+#            kind groups items that count as one for 'distinct' roles (debuff:burn).
 #            Only the first role given is scored; the others count toward what you hold.
 #            wants = weaker without that role, up to one grade better with plenty of it. scales = useless without it.
 #   [Rules]  how a role holds up:             role = cap N / enough N / uncapped, full N, base N, distinct

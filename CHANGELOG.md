@@ -1,8 +1,15 @@
 # Changelog
 
+## 0.3.0
+
+- Adaptive roles and caps rebuilt from every item's real stacking formula rather than its description: bleed and collapse chance caps, Focused Convergence's 3-stack limit, movement speed in percent, cooldowns in Alien Head equivalents, Death Mark's 4-debuff threshold. Hyperbolic items such as Old Guillotine no longer drop just for the label.
+- Extra copies count for what they really add (`[Copies]`): a second Ukulele only adds targets, so it rates at 35% of the first. Linear items keep their grade.
+- Best pick weighs stacking against something new: each copy you hold shrinks what the next adds relative to your build, so the marker spreads across good items instead of piling onto one. Ties go to the survivor's own key items, then the built-in rank order.
+- Death Mark counts debuff kinds the way the game does: Gasoline and Kjaro's Band are one burn.
+
 ## 0.2.0
 
-- Adaptive mode, now the default: grades follow what you already hold. Crit items stop at your real 100% permanent crit, roles that stop paying off (jumps, block chance, healing...) drop once you have enough, and synergy items (Laser Scope, Ignition Tank, Death Mark) rise or fall with what they need. Plain stacking never lowers a grade. Extra copies count for what they really add (a second Ukulele only adds targets), and best pick favors a new item over another copy on a near tie. Built from every item's real stacking formula rather than its description. Roles and rules are editable (`[Roles]`, `[Rules]`). Static mode keeps the list grades.
+- Adaptive mode, now the default: grades follow what you already hold. Crit items stop at your real 100% permanent crit, roles that stop paying off (jumps, block chance, healing...) drop once you have enough, and synergy items (Laser Scope, Ignition Tank, Death Mark) rise or fall with what they need. Roles and rules are editable (`[Roles]`, `[Rules]`). Static mode keeps the list grades.
 - Best pick marker: in adaptive mode the best choice in Command and other picker menus is marked with a pulsing gold outline, a BEST tag, dimming the rest, or a star (setting).
 - Slimmer default badge: thinner border and a smaller letter. The old look is the **High visibility** setting. The grade border is now off by default.
 - Curated general and per-survivor grade lists replace the placeholders.

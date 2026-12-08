@@ -426,11 +426,11 @@ CritGlasses = crit 10
 ShinyPearl = allstats, crit 10, speed 10
 AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit
 HealOnCrit = sustain, crit 5 once, wants crit
-BleedOnHitAndExplode = debuff, crit 5 once, wants crit
+BleedOnHitAndExplode = debuff:bleed, crit 5 once, wants crit
 CritDamage = critdamage, scales crit
-BleedOnHit = bleed 10, debuff
-SanguineChalice = sustain, bleed 10 once, wants bleed
-TriggerEnemyDebuffs = debuffboost, bleed 10 once, wants debuff
+BleedOnHit = bleed 10, debuff:bleed
+SanguineChalice = sustain, bleed 10 once, debuff:bleed, wants bleed
+TriggerEnemyDebuffs = debuffboost, bleed 10 once, debuff:bleed, wants debuff
 BleedOnHitVoid = collapse 10, debuff
 StickyBomb = sticky 5
 # Focused Convergence does nothing past 3 stacks (team-wide).
@@ -488,8 +488,8 @@ MoreMissile = icbm, scales missile
 # ---- Sources other items feed on
 Missile = missile
 MissileVoid = missile
-IgniteOnKill = burn, debuff
-FireRing = burn, debuff
+IgniteOnKill = burn, debuff:burn
+FireRing = burn, debuff:burn
 StrengthenBurn = burnboost, scales burn
 SlowOnHit = debuff
 IceRing = debuff
@@ -601,7 +601,8 @@ barrier = enough 3
 cooldown = enough 9
 burn = full 2
 missile = full 2
-# Death Mark needs 4 different debuffs or damage-over-time effects on the target.
+# Death Mark needs 4 different debuffs or damage-over-time effects on the target. "debuff:burn" in [Roles]
+# makes every burn item one kind.
 debuff = full 4, distinct
 
 [Rules:RailgunnerBody]

@@ -23,7 +23,7 @@ static class SelfCheck
             "# comment", "Syringe = S", "bear=a", "[CommandoBody]", "Crowbar = s", "Mushroom = -", "Broken line", "Hoof = Z",
             "[Roles]", "CritGlasses = crit 10", "AttackSpeedOnCrit = attackspeed, crit 5 once, wants crit",
             "CritDamage = critdamage, scales crit", "Feather = jumps", "Ring = crit 5 once",
-            "DeathMark = debuffboost, scales debuff", "Hoof = speed 14", "Bad = crit ten",
+            "DeathMark = debuffboost, scales debuff", "Hoof = speed 14", "Bad = crit ten", "Bad3 = debuff:",
             "[Copies]", "ChainLightning = 0.35", "Bad2 = lots",
             "[Rules]", "crit = cap 100, full 40", "jumps = enough 3", "speed = enough 100", "debuff = full 3, distinct", "bogus = maybe",
             "[Rules:RailgunnerBody]", "crit = uncapped, base 100",
@@ -40,6 +40,7 @@ static class SelfCheck
 
         Found("roles CritGlasses", Roles("critglasses") != null, true);
         Found("roles Bad (bad amount)", Roles("Bad") != null, false);
+        Found("roles Bad3 (empty kind)", Roles("Bad3") != null, false);
         Found("copies ChainLightning", CopyValue("ChainLightning") == 0.35f, true);
         Found("copies Bad2 (not a number)", CopyValue("Bad2") != 1f, false);
         Found("rule crit", Rule("", "crit") != null, true);
@@ -75,7 +76,14 @@ static class SelfCheck
         ratingType.GetField("Score").SetValue(held, 5f);
         ratingType.GetField("Held").SetValue(held, 1);
         float pick = (float)asm.GetType("TierLens.Adaptive").GetMethod("PickScore").Invoke(null, new object[] { held });
-        Report(Math.Abs(pick - 4.5f) < 0.001f, string.Format("pick score of a held S item -> {0:0.00}", pick));
+        Report(Math.Abs(pick - 5f / 1.15f) < 0.001f, string.Format("pick score of a held S item -> {0:0.00}", pick));
+        object holdings = Activator.CreateInstance(asm.GetType("TierLens.Holdings"));
+        MethodInfo addKind = holdings.GetType().GetMethod("Add");
+        addKind.Invoke(holdings, new object[] { "debuff", 1f, "burn" });
+        addKind.Invoke(holdings, new object[] { "debuff", 1f, "burn" });
+        addKind.Invoke(holdings, new object[] { "debuff", 1f, "bleed" });
+        int kinds = (int)holdings.GetType().GetMethod("Items").Invoke(holdings, new object[] { "debuff" });
+        Report(kinds == 2, string.Format("two burns and a bleed -> {0} debuff kinds", kinds));
         return fails;
     }
 
@@ -129,7 +137,7 @@ static class SelfCheck
         object held = Activator.CreateInstance(holdingsType);
         MethodInfo add = holdingsType.GetMethod("Add");
         for (int i = 0; i < Math.Max(1, distinctItems); i++)
-            add.Invoke(held, new object[] { role, amount / Math.Max(1, distinctItems), distinctItems > 0 });
+            add.Invoke(held, new object[] { role, amount / Math.Max(1, distinctItems), distinctItems > 0 ? "kind" + i : null });
 
         object g = Enum.Parse(asm.GetType("TierLens.Grade"), grade);
         object rating = asm.GetType("TierLens.Adaptive").GetMethod("Rate").Invoke(null, new object[] { g, Roles(item), ruleOf, held, heldThis, CopyValue(item) });

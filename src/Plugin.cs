@@ -18,7 +18,7 @@ namespace TierLens
     {
         public const string Guid = "com.Moshir.TierLens";
         public const string Name = "TierLens";
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
         private const string LookingGlassGuid = "droppod.lookingglass";
 
         internal static ManualLogSource Log;

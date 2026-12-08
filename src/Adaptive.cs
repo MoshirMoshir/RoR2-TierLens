@@ -17,6 +17,7 @@ namespace TierLens
     internal struct RoleGive
     {
         public string Role;
+        public string Kind;  // "debuff:burn" -> Kind "burn"; null means the item itself
         public float Amount; // per copy
         public bool Once;    // only the first copy gives it
     }
@@ -41,23 +42,26 @@ namespace TierLens
         public static readonly RoleRule Default = new RoleRule();
     }
 
-    // What the player holds, per role: summed amounts and the number of different items.
+    // What the player holds, per role: summed amounts and the number of different kinds (by default each item
+    // is its own kind; "debuff:burn" makes Gasoline and Kjaro's Band one burn, as Death Mark sees it).
     internal sealed class Holdings
     {
         private readonly Dictionary<string, float> amounts = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, int> items = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, HashSet<string>> kinds = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
 
-        public void Add(string role, float amount, bool newItem)
+        // kind: null for amounts that are no item of their own (the survivor's base crit).
+        public void Add(string role, float amount, string kind)
         {
             amounts.TryGetValue(role, out float a);
             amounts[role] = a + amount;
-            if (!newItem) return;
-            items.TryGetValue(role, out int n);
-            items[role] = n + 1;
+            if (kind == null) return;
+            if (!kinds.TryGetValue(role, out HashSet<string> set))
+                kinds[role] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            set.Add(kind);
         }
 
         public float Amount(string role) => amounts.TryGetValue(role, out float a) ? a : 0f;
-        public int Items(string role) => items.TryGetValue(role, out int n) ? n : 0;
+        public int Items(string role) => kinds.TryGetValue(role, out HashSet<string> set) ? set.Count : 0;
     }
 
     // The grade to show for one item right now.
@@ -68,6 +72,7 @@ namespace TierLens
         public float Score;   // continuous value behind Shown, used to pick the best option
         public string Reason; // the biggest adaptive effect, for tooltips; null when there is none
         public int Held;      // copies already held (adaptive mode only)
+        public int Rank;      // place in the built-in rank order; breaks ties in the best pick (lower is better)
 
         public static readonly Rating None = new Rating { Base = Grade.None, Shown = Grade.None, Score = -1f };
 
@@ -87,11 +92,12 @@ namespace TierLens
         private const float ScalesMin = 0.4f, ScalesRange = 1.0f;
         private const float AlreadyHave = 0.2f; // an item whose only effect you already have
 
-        // A new item brings a new effect and new synergies; another copy of one you hold has to beat it by this much.
-        private const float NewItemEdge = 0.9f;
-
-        // Score for choosing the best option of a menu.
-        public static float PickScore(Rating rating) => rating.Held > 0 ? rating.Score * NewItemEdge : rating.Score;
+        // Score for choosing the best option of a menu. Most items add a fixed amount to a stat per copy, so each
+        // copy you hold shrinks what the next one adds relative to what you have (the 5th Syringe adds +15% attack
+        // speed to +60%), while a new item multiplies with everything. The shown grade doesn't include this:
+        // only the choice between stacking and something new does.
+        private const float StackDilution = 0.15f;
+        public static float PickScore(Rating rating) => rating.Score / (1f + StackDilution * rating.Held);
 
         // S = 5 ... D = 1.
         public static float Value(Grade grade) => grade == Grade.None ? -1f : (int)grade + 1;
@@ -195,7 +201,9 @@ namespace TierLens
                     roles.Needs.Add(new RoleNeed { Role = words[1], Scales = words[0] == "scales" });
                     continue;
                 }
-                RoleGive give = new RoleGive { Role = words[0], Amount = 1f };
+                string[] roleKind = words[0].Split(new[] { ':' });
+                if (roleKind.Length > 2 || roleKind[0].Length == 0 || (roleKind.Length == 2 && roleKind[1].Length == 0)) return false;
+                RoleGive give = new RoleGive { Role = roleKind[0], Kind = roleKind.Length == 2 ? roleKind[1] : null, Amount = 1f };
                 int i = 1;
                 if (i < words.Length && float.TryParse(words[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float amount))
                 {
