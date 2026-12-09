@@ -9,6 +9,7 @@
 - Scrapper: the marker now points at the item to scrap (red, lowest value of its last copy) instead of the best item to keep, and moves on after each scrap.
 - Fixed: a failed read of grades.txt (file locked mid-save) dropped your own grades until you saved again; it now keeps them and retries.
 - Mode setting text describes adaptive mode as it works now.
+- New icon: Lens-Maker's Glasses with an S grade tag, on Thunderstore and in the Risk Of Options menu.
 - Tougher Times holds its grade up to 10 copies (about 60% block). Backup Magazine drops past 5. Extra Beads of Fealty do nothing.
 ## 0.3.0
 
