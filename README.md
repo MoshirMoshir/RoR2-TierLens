@@ -29,6 +29,8 @@ Equipment always shows its list grade. LookingGlass tooltips show the list grade
 
 In adaptive mode the best choice in Command and other picker menus is marked. **Best pick marker** picks the style: a pulsing gold outline (default), a BEST tag, dimming the other options, a star, or off.
 
+In the scrapper, which lists items you hold, it works the other way round: each item is rated by what its last copy is worth to you, and the marker turns red (a SCRAP tag in tag style) on the one worth least. It moves to the next item after each one you scrap.
+
 ## Grade lists
 
 There is a general list and optional per-survivor lists. With **Per-survivor lists** on, an item's grade comes from the first of these that has it:

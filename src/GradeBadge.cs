@@ -8,8 +8,9 @@ namespace TierLens
     // How the best choice of a picker menu is marked (adaptive mode).
     internal enum BestPickMarker { PulsingOutline, BestTag, DimOthers, Star, Off }
 
-    // A picker option's place relative to the best choice: not compared, the best, or one of the rest.
-    internal enum PickMark { None, Best, Other }
+    // A picker option's place relative to the marked choice: not compared, the best pick, the item to scrap
+    // (scrapper menu), or one of the rest.
+    internal enum PickMark { None, Best, Scrap, Other }
 
     // A colored border around an item icon, the grade letter on a small plate in its bottom-right corner,
     // and the best-pick marker.
@@ -17,9 +18,11 @@ namespace TierLens
     {
         private const string ObjectName = "TierLensBadge";
         private static readonly Color Gold = new Color(1f, 0.82f, 0.25f, 1f);
+        private static readonly Color Red = new Color(1f, 0.3f, 0.25f, 1f);
 
         private Image dim;
         private GameObject outline;
+        private Image glow, ring;
         private Image border;
         private Image plate;
         private Image star;
@@ -47,13 +50,13 @@ namespace TierLens
             badge.outline = new GameObject("BestOutline", typeof(RectTransform));
             badge.outline.transform.SetParent(go.transform, false);
             Stretch((RectTransform)badge.outline.transform, Vector2.zero, Vector2.one);
-            Image glow = MakeImage(badge.outline.transform, "Glow", Sprites.Glow);
+            Image glow = badge.glow = MakeImage(badge.outline.transform, "Glow", Sprites.Glow);
             glow.type = Image.Type.Sliced;
             glow.color = Gold;
             Stretch(glow.rectTransform, Vector2.zero, Vector2.one);
             glow.rectTransform.offsetMin = new Vector2(-10f, -10f);
             glow.rectTransform.offsetMax = new Vector2(10f, 10f);
-            Image ring = MakeImage(badge.outline.transform, "Ring", Sprites.ThickFrame);
+            Image ring = badge.ring = MakeImage(badge.outline.transform, "Ring", Sprites.ThickFrame);
             ring.type = Image.Type.Sliced;
             ring.color = Gold;
             Stretch(ring.rectTransform, Vector2.zero, Vector2.one);
@@ -87,7 +90,8 @@ namespace TierLens
             bool showLetter = Plugin.ShowLetter.Value;
             bool showBorder = Plugin.ShowBorder.Value;
             BestPickMarker style = Plugin.BestPick.Value;
-            bool best = mark == PickMark.Best;
+            bool scrap = mark == PickMark.Scrap;
+            bool best = mark == PickMark.Best || scrap;
             bool showOutline = best && style == BestPickMarker.PulsingOutline;
             bool showTag = best && style == BestPickMarker.BestTag;
             bool showStar = best && style == BestPickMarker.Star;
@@ -109,6 +113,13 @@ namespace TierLens
             star.gameObject.SetActive(showStar);
             bestTag.gameObject.SetActive(showTag);
             outline.SetActive(showOutline);
+            // Gold for the best pick, red for the item to scrap. Pulse only changes alpha, so set the color here.
+            Color markColor = scrap ? Red : Gold;
+            SetRgb(glow, markColor);
+            SetRgb(ring, markColor);
+            bestTag.color = markColor;
+            tagText.text = scrap ? "SCRAP" : "BEST";
+            star.color = scrap ? Red : new Color(1f, 0.9f, 0.3f, 1f);
             dim.gameObject.SetActive(showDim);
         }
 
@@ -120,6 +131,12 @@ namespace TierLens
             else Stretch(plate.rectTransform, new Vector2(0.71f, 0.03f), new Vector2(0.97f, 0.29f));
             letter.fontSizeMax = high ? 40f : 30f;
             tagText.fontSizeMax = high ? 24f : 18f;
+        }
+
+        private static void SetRgb(Image image, Color color)
+        {
+            color.a = image.color.a;
+            image.color = color;
         }
 
         public static void Hide(RectTransform icon)

@@ -104,6 +104,31 @@ namespace TierLens
         public const float DefaultStackStep = 0.15f; // a typical +15% item (Syringe)
         public static float PickScore(Rating rating) => rating.Score / (1f + rating.Step * rating.Held);
 
+        // The option to mark in a picker menu: the highest pick score, or with lowest the lowest (the scrapper,
+        // where options are items you hold and the marker points at the one to give up). Ties go to the better
+        // list grade, then the better built-in rank (survivor key items are -1); for lowest, the reverse.
+        // -1 when fewer than two options are rated.
+        public static int BestOf(Rating[] ratings, bool lowest = false)
+        {
+            int best = -1, rated = 0;
+            for (int i = 0; i < ratings.Length; i++)
+            {
+                if (ratings[i].Shown == Grade.None) continue;
+                rated++;
+                if (best < 0 || (lowest ? Better(ratings[best], ratings[i]) : Better(ratings[i], ratings[best]))) best = i;
+            }
+            return rated >= 2 ? best : -1;
+        }
+
+        // Strictly better as a pick; equal options are never better than each other, so the first one stays.
+        private static bool Better(Rating a, Rating b)
+        {
+            float sa = PickScore(a), sb = PickScore(b);
+            if (sa != sb) return sa > sb;
+            if (a.Base != b.Base) return a.Base > b.Base;
+            return a.Rank < b.Rank;
+        }
+
         // S = 5 ... D = 1.
         public static float Value(Grade grade) => grade == Grade.None ? -1f : (int)grade + 1;
 

@@ -201,17 +201,26 @@ namespace TierLens
             }
         }
 
-        private static void LoadUser()
+        // The file's time is remembered only after a successful read, so a failed read (the file still locked by
+        // an editor or a sync tool) is retried on the next check and your previous grades stay in use meanwhile.
+        // The error is logged once per run of failures.
+        private static bool readFailing;
+
+        private static bool LoadUser()
         {
             try
             {
-                userStamp = File.GetLastWriteTimeUtc(userPath);
+                DateTime stamp = File.GetLastWriteTimeUtc(userPath);
                 user = GradeTable.Parse(File.ReadAllLines(userPath), userPath, log);
+                userStamp = stamp;
+                readFailing = false;
+                return true;
             }
             catch (Exception e)
             {
-                log.LogError($"Could not read {userPath}: {e.Message}");
-                user = new GradeTable();
+                if (!readFailing) log.LogError($"Could not read {userPath}, keeping the grades already loaded: {e.Message}");
+                readFailing = true;
+                return false;
             }
         }
 
@@ -225,7 +234,7 @@ namespace TierLens
                 if (File.GetLastWriteTimeUtc(userPath) == userStamp) return;
             }
             catch (IOException) { return; }
-            LoadUser();
+            if (!LoadUser()) return;
             ValidateNames();
             log.LogInfo("Reloaded grades.txt");
         }
@@ -338,11 +347,12 @@ namespace TierLens
         public static Rating RateEquipment(EquipmentDef def) =>
             def ? Rating.Static(Get(def.name, BodyName(CurrentBody()))) : Rating.None;
 
-        public static Rating RatePickup(PickupIndex index)
+        // heldOffset: as for RateItem; -1 rates a held item by what its last copy is worth (the scrapper).
+        public static Rating RatePickup(PickupIndex index, int heldOffset = 0)
         {
             PickupDef def = PickupCatalog.GetPickupDef(index);
             if (def == null) return Rating.None;
-            if (def.itemIndex != ItemIndex.None) return RateItem(ItemCatalog.GetItemDef(def.itemIndex));
+            if (def.itemIndex != ItemIndex.None) return RateItem(ItemCatalog.GetItemDef(def.itemIndex), heldOffset);
             if (def.equipmentIndex != EquipmentIndex.None) return RateEquipment(EquipmentCatalog.GetEquipmentDef(def.equipmentIndex));
             return Rating.None;
         }

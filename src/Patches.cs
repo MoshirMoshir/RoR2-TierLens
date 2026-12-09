@@ -18,8 +18,11 @@ namespace TierLens
         private static readonly AccessTools.FieldRef<PickupPickerPanel, PickupPickerController.Option[]> PickerOptions =
             AccessTools.FieldRefAccess<PickupPickerPanel, PickupPickerController.Option[]>("pickupOptions");
 
-        // ---- Command / scrapper / void potential menus: badge on every option button,
-        // and in adaptive mode a marker on the option with the highest score.
+        // ---- Command / scrapper / void potential menus: badge on every option button, and in adaptive mode a marker
+        // on the option with the highest score. The scrapper lists items you hold, so there each one is rated by what
+        // its last copy is worth and the marker (red) goes to the lowest: the item to scrap. The game calls
+        // SetPickupOptions again after each pick (PickupPickerController.RpcHandlePickupSelected marks the option
+        // unavailable), so the marker moves on to the next item by itself.
         [HarmonyPostfix, HarmonyPatch(typeof(PickupPickerPanel), nameof(PickupPickerPanel.SetPickupOptions))]
         private static void PickerOptionsSet(PickupPickerPanel __instance) => Safe(() =>
         {
@@ -28,15 +31,18 @@ namespace TierLens
             if (allocator == null || options == null) return;
 
             bool show = Plugin.Enabled.Value && Plugin.ShowInPicker.Value;
+            bool scrapper = __instance.pickerController && __instance.pickerController.GetComponentInParent<ScrapperController>();
             int count = Math.Min(allocator.elements.Count, options.Length);
             Rating[] ratings = new Rating[count];
             for (int i = 0; i < count; i++)
-                ratings[i] = show && options[i].available ? Grades.RatePickup(options[i].pickup.pickupIndex) : Rating.None;
+                ratings[i] = show && options[i].available ? Grades.RatePickup(options[i].pickup.pickupIndex, scrapper ? -1 : 0) : Rating.None;
 
-            int best = Plugin.Mode.Value == GradeMode.Adaptive && Plugin.BestPick.Value != BestPickMarker.Off ? BestOf(ratings) : -1;
+            int best = Plugin.Mode.Value == GradeMode.Adaptive && Plugin.BestPick.Value != BestPickMarker.Off
+                ? Adaptive.BestOf(ratings, lowest: scrapper) : -1;
+            PickMark chosen = scrapper ? PickMark.Scrap : PickMark.Best;
             for (int i = 0; i < count; i++)
             {
-                PickMark mark = best < 0 || ratings[i].Shown == Grade.None ? PickMark.None : i == best ? PickMark.Best : PickMark.Other;
+                PickMark mark = best < 0 || ratings[i].Shown == Grade.None ? PickMark.None : i == best ? chosen : PickMark.Other;
                 GradeBadge.On((RectTransform)allocator.elements[i].transform).Show(ratings[i].Shown, mark);
             }
         });
@@ -107,24 +113,6 @@ namespace TierLens
         // ---- Helpers
 
         private static Dictionary<string, PickupIndex> pickupByNameToken;
-
-        // Highest pick score among rated options, ties going to the better list grade, then the higher rank in
-        // the built-in list. -1 when fewer than two are rated.
-        private static int BestOf(Rating[] ratings)
-        {
-            int best = -1, rated = 0;
-            for (int i = 0; i < ratings.Length; i++)
-            {
-                if (ratings[i].Shown == Grade.None) continue;
-                rated++;
-                float score = Adaptive.PickScore(ratings[i]);
-                float bestScore = best < 0 ? 0f : Adaptive.PickScore(ratings[best]);
-                if (best < 0 || score > bestScore || (score == bestScore && (ratings[i].Base > ratings[best].Base ||
-                    (ratings[i].Base == ratings[best].Base && ratings[i].Rank < ratings[best].Rank))))
-                    best = i;
-            }
-            return rated >= 2 ? best : -1;
-        }
 
         private static Rating RatingOf(InspectInfo info)
         {

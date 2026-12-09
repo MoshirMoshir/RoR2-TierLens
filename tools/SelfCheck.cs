@@ -80,6 +80,13 @@ static class SelfCheck
         Pick("Crowbar", 1, 5f / 1.75f);   // +75% on +75%
         Pick("Crowbar", 2, 5f / 2.5f);
         Pick("LunarDagger", 5, 5f);       // doubles again with every copy
+        // Marked option: best pick, or with lowest the item to scrap. Ties: list grade, then rank (lower is better).
+        Best("tie on score goes to the better list grade", false, 1, R(4f, "A", 0), R(4f, "S", 0));
+        Best("then to the survivor key item (rank -1)", false, 1, R(5f, "S", 10), R(5f, "S", -1));
+        Best("equal options keep the first", false, 0, R(5f, "S", 3), R(5f, "S", 3));
+        Best("scrapper marks the lowest", true, 1, R(5f, "S", 0), R(1f, "D", 0), R(3f, "B", 0));
+        Best("scrapper tie goes to the worse rank", true, 1, R(3f, "B", 5), R(3f, "B", 20));
+        Best("one rated option marks nothing", false, -1, R(5f, "S", 0), R(-1f, "None", 0));
         object holdings = Activator.CreateInstance(asm.GetType("TierLens.Holdings"));
         MethodInfo addKind = holdings.GetType().GetMethod("Add");
         addKind.Invoke(holdings, new object[] { "debuff", 1f, "burn" });
@@ -124,6 +131,26 @@ static class SelfCheck
     static float DefaultStep()
     {
         return (float)asm.GetType("TierLens.Adaptive").GetField("DefaultStackStep").GetValue(null);
+    }
+
+    static object R(float score, string grade, int rank)
+    {
+        Type ratingType = asm.GetType("TierLens.Rating");
+        object g = Enum.Parse(asm.GetType("TierLens.Grade"), grade);
+        object rating = Activator.CreateInstance(ratingType);
+        ratingType.GetField("Score").SetValue(rating, score);
+        ratingType.GetField("Base").SetValue(rating, g);
+        ratingType.GetField("Shown").SetValue(rating, g);
+        ratingType.GetField("Rank").SetValue(rating, rank);
+        return rating;
+    }
+
+    static void Best(string what, bool lowest, int want, params object[] ratings)
+    {
+        Array array = Array.CreateInstance(asm.GetType("TierLens.Rating"), ratings.Length);
+        for (int i = 0; i < ratings.Length; i++) array.SetValue(ratings[i], i);
+        int got = (int)asm.GetType("TierLens.Adaptive").GetMethod("BestOf").Invoke(null, new object[] { array, lowest });
+        Report(got == want, string.Format("{0} -> {1}", what, got));
     }
 
     static void Pick(string item, int heldThis, float want)

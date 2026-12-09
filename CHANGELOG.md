@@ -6,6 +6,9 @@
 - Chance caps follow the survivor's main attack proc coefficient: Tri-Tip, Stickybomb and Needletick cap at 167 for MUL-T, 200 for REX and Bandit (Burst) and 133 for Captain.
 - Chance items heading for their 100% cap (Lens-Maker's, Tri-Tip, Stickybomb, Needletick) stay worth stacking in the best pick until the cap; damage multipliers still spread.
 - Gasoline and Will-o'-the-wisp count as linear: each copy adds damage and blast radius.
+- Scrapper: the marker now points at the item to scrap (red, lowest value of its last copy) instead of the best item to keep, and moves on after each scrap.
+- Fixed: a failed read of grades.txt (file locked mid-save) dropped your own grades until you saved again; it now keeps them and retries.
+- Mode setting text describes adaptive mode as it works now.
 - Tougher Times holds its grade up to 10 copies (about 60% block). Backup Magazine drops past 5. Extra Beads of Fealty do nothing.
 ## 0.3.0
 
