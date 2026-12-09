@@ -98,6 +98,9 @@ namespace TierLens
         // relative to what you have: with n copies of an item worth 'step' each (Crowbar +75% = 0.75), the next adds
         // step / (1 + step * n), i.e. 1 / (1 + step * n) of what the first did. A new item multiplies with everything.
         // The shown grade doesn't include this: only the choice between stacking and something new does.
+        // n counts copies of this item only, not other items feeding the same stat (Mocha and Syringe both add
+        // attack speed). Counting per stat would need every item's stat amounts in [Roles] for a small gain;
+        // the case that matters, piling copies of one item, is covered.
         public const float DefaultStackStep = 0.15f; // a typical +15% item (Syringe)
         public static float PickScore(Rating rating) => rating.Score / (1f + rating.Step * rating.Held);
 

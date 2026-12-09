@@ -54,7 +54,7 @@ Mushroom = -        # '-' removes the grade
 Mushroom = S
 ```
 
-Adaptive mode reads `[Roles]` (what an item gives and needs), `[Copies]` (what each extra copy adds), `[Stacking]` (what one copy adds relative to none, for the best pick) and `[Rules]` (how each role holds up). Survivor rules also cover low proc coefficients: MUL-T's nailgun (0.6), REX's Inject (0.5) and Captain's shotgun (0.75) need more Tri-Tip Daggers to reach a 100% bleed. The built-in ones are at the end of `grades.default.txt`, and `grades.txt` explains the format:
+Adaptive mode reads `[Roles]` (what an item gives and needs), `[Copies]` (what each extra copy adds), `[Stacking]` (what one copy adds relative to none, for the best pick) and `[Rules]` (how each role holds up). Survivor rules also cover low proc coefficients: MUL-T's nailgun (0.6), REX's Inject (0.5), Bandit's Burst (0.5) and Captain's shotgun (0.75) need more Tri-Tip Daggers to reach a 100% bleed. A survivor rule replaces the general one, so override it in your own `[Rules:<Body>]` section. The built-in ones are at the end of `grades.default.txt`, and `grades.txt` explains the format:
 
 ```
 [Roles]

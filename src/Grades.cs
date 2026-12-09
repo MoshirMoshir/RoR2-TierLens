@@ -274,7 +274,10 @@ namespace TierLens
             return defaults.TryGetRoles(itemName, out roles) ? roles : null;
         }
 
-        // Survivor rules first, then general; your file beats the defaults at each step. Rules apply whatever
+        // Survivor rules first, then general; your file beats the defaults at each step. So a built-in survivor rule
+        // (proc-adjusted chance caps, Railgunner's crit) wins over a general rule in your own file: deliberate, a
+        // survivor rule describes that survivor's mechanics, and you override it with your own [Rules:<Body>] line.
+        // Rules apply whatever
         // 'Per-survivor lists' says: they describe how the game works (Railgunner turns crit chance into crit damage).
         private static RoleRule RuleOf(string role, string bodyName)
         {
@@ -307,7 +310,9 @@ namespace TierLens
         }
 
         // Sums the roles of every item you hold. Only permanent items count, so temporary items and buffs
-        // (Hiker's Boots' crit, for one) never fill a cap. lessOne: an item to count one copy fewer of.
+        // (Hiker's Boots' crit, for one) never fill a cap. Deliberate even for chance items the game counts with
+        // GetItemCountEffective (temporary copies included): temporary copies expire, so a permanent pick
+        // shouldn't lose value because of them. lessOne: an item to count one copy fewer of.
         private static Holdings HoldingsOf(Inventory inventory, CharacterBody body, ItemIndex lessOne)
         {
             Holdings held = new Holdings();

@@ -630,6 +630,11 @@ missile = full 2
 # makes every burn item one kind.
 debuff = full 4, distinct
 
+# Survivor rules replace the general rule for that role, including a general rule in your own grades.txt:
+# to change a cap for MUL-T, REX, Captain or Bandit, add the line to a [Rules:<Body>] section of your own.
+# Proc coefficients come from the default primary (riskofrain2.wiki.gg skill infoboxes); chance rolls are
+# chance x proc coefficient (GlobalEventManager.ProcessHitEnemy), so the 100% cap becomes 100 / proc.
+
 [Rules:RailgunnerBody]
 # Her passive turns crit chance into weak-point crit damage, so crit never caps and always feeds crit items.
 crit = uncapped, base 100
@@ -646,6 +651,11 @@ debuff = full 4, distinct, base 1
 [Rules:Bandit2Body]
 # Hemorrhage.
 debuff = full 4, distinct, base 1
+# Burst (the default primary) fires 5 pellets at proc coefficient 0.5. Blast, the alternative, is 1.0; caps
+# follow each survivor's default primary, as they do for MUL-T, REX and Captain.
+bleed = cap 200, full 60
+sticky = cap 200
+collapse = cap 200
 
 [Rules:TreebotBody]
 # Weaken and Entangle.

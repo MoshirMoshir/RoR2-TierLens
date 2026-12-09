@@ -46,7 +46,7 @@ static class SelfCheck
         Found("copies Bad2 (not a number)", CopyValue("Bad2") != 1f, false);
         Found("stacking Crowbar", StackStep("Crowbar") == 0.75f, true);
         Found("stacking LunarDagger", StackStep("LunarDagger") == 0f, true);
-        Found("stacking Bad4 (negative)", StackStep("Bad4") != 0.15f, false);
+        Found("stacking Bad4 (negative)", StackStep("Bad4") != DefaultStep(), false);
         Found("rule crit", Rule("", "crit") != null, true);
         Found("rule bogus", Rule("", "bogus") != null, false);
         Found("rule RailgunnerBody crit", Rule("RailgunnerBody", "crit") != null, true);
@@ -75,6 +75,7 @@ static class SelfCheck
         Rate("DeathMark", "A", "", 0, "B", "debuff", 9f, 1);           // one debuff type (3 copies): 0.73: 2.9
         Rate("DeathMark", "A", "", 0, "S", "debuff", 3f, 3);           // three types: 1.4: 5.6
         // Best pick: the next copy counts 1 / (1 + step x held).
+        Report(DefaultStep() == 0.15f, string.Format("default stack step -> {0}", DefaultStep()));
         Pick("Syringe", 1, 5f / 1.15f);   // default step 0.15
         Pick("Crowbar", 1, 5f / 1.75f);   // +75% on +75%
         Pick("Crowbar", 2, 5f / 2.5f);
@@ -116,7 +117,13 @@ static class SelfCheck
     static float StackStep(string item)
     {
         object[] args = { item, null };
-        return (bool)tableType.GetMethod("TryGetStackStep").Invoke(table, args) ? (float)args[1] : 0.15f;
+        return (bool)tableType.GetMethod("TryGetStackStep").Invoke(table, args) ? (float)args[1] : DefaultStep();
+    }
+
+    // Read from the DLL, so a change to the mod's default shows up here.
+    static float DefaultStep()
+    {
+        return (float)asm.GetType("TierLens.Adaptive").GetField("DefaultStackStep").GetValue(null);
     }
 
     static void Pick(string item, int heldThis, float want)
